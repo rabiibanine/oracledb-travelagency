@@ -6,6 +6,7 @@ Oracle DBA end-of-module project, **Sujet 6: Agence de voyages** (Rabii & Yahya)
 - Plan: [`docs/PLAN.md`](docs/PLAN.md)
 - Decisions: [`docs/decisions/`](docs/decisions/)
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
+- Guides / walkthroughs : [français](docs/walkthroughs/fr/) · [English](docs/walkthroughs/en/)
 
 ## Démarrage rapide
 

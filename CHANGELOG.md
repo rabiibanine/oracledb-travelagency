@@ -2,6 +2,10 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch docs/walkthroughs)
+- Walkthrough 00 (project setup + environment) in English and French, in `docs/walkthroughs/`.
+- AGENTS.md: every phase now needs an EN + FR walkthrough (decision 0007).
+
 ## 2026-12-15 (branch feat/docker-env)
 - Phase 0: `compose.yaml` (gvenzl/oracle-xe:21 full image, bind mounts `oradata/`, `backups/`, `scripts/`), `.env.example`.
 - Shell: `scripts/shell/env.sh` (shared variables, `sql_sysdba`, `attendre_base`), `00_preparer_hote.sh`, `01_creer_pdbs.sh`.
