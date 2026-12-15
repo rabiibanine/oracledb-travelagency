@@ -120,19 +120,19 @@ The order matters because some steps need NOARCHIVELOG and others need ARCHIVELO
 
 Verification = per-table row count + `ORA_HASH` fingerprint snapshot (`sql/90_verif/00_etat_donnees.sql`), compared with `diff`, plus a marker client inserted after the backup (decision 0014).
 
-### Phase B: switch to ARCHIVELOG
-`SHUTDOWN IMMEDIATE; STARTUP MOUNT; ALTER DATABASE ARCHIVELOG; ALTER DATABASE OPEN;` plus an archive destination in `./backups/arch` and `ARCHIVE LOG LIST` as proof.
+### Phase B: switch to ARCHIVELOG **[VERIFIED, branch `feat/archivelog-pdb`]**
+`20_passer_archivelog.sh`: `log_archive_dest_1 = LOCATION=/backups/arch` (outside oradata), `SHUTDOWN IMMEDIATE`, `STARTUP MOUNT`, `ALTER DATABASE ARCHIVELOG`, `OPEN`, `ARCHIVE LOG LIST` as proof.
 
-### Phase C: ARCHIVELOG, which is also the specific scenario
-| # | Scenario | How |
-|---|---|---|
-| C1 | **Manual hot backup of AGENCE_PDB** | While the database is open: `ALTER SESSION SET CONTAINER=AGENCE_PDB; ALTER DATABASE BEGIN BACKUP;` → copy the PDB data files → `END BACKUP` → `ALTER SYSTEM ARCHIVE LOG CURRENT` (from root) → `ALTER DATABASE BACKUP CONTROLFILE TO '...'`. |
-| C2 | **RMAN hot backup** | `BACKUP PLUGGABLE DATABASE AGENCE_PDB PLUS ARCHIVELOG;` (plus a full `BACKUP DATABASE PLUS ARCHIVELOG` for completeness). |
-| C3 | **Start continuous queries on SERVICE_PDB** | Workload script from 3.2 running in a second terminal. |
-| C4 | **Simulate the failure** | Insert marker rows in AGENCE_PDB *after* the backups, then `rm` the AGENCE_PDB data files (through `docker exec`). **[GUESS]** Linux keeps deleted-but-open files readable, so Oracle may not notice right away; we force detection with `ALTER PLUGGABLE DATABASE AGENCE_PDB CLOSE ABORT` and a reopen attempt → `ORA-01157 / ORA-01110`. |
-| C5 | **Manual complete restore of the PDB only** | AGENCE_PDB stays closed while root and SERVICE_PDB stay open → copy the C1 files back → `RECOVER` the PDB data files (SQL*Plus applies the archived logs) → `ALTER PLUGGABLE DATABASE AGENCE_PDB OPEN`. |
-| C6 | **RMAN complete restore of the PDB only** | Repeat C4, then in RMAN: `ALTER PLUGGABLE DATABASE AGENCE_PDB CLOSE ABORT; RESTORE PLUGGABLE DATABASE AGENCE_PDB; RECOVER PLUGGABLE DATABASE AGENCE_PDB; ALTER PLUGGABLE DATABASE AGENCE_PDB OPEN;` |
-| C7 | **Verification** | (1) A `verify.sql` script compares row counts and a checksum (`ORA_HASH` aggregate) per table against a snapshot taken before the failure. (2) The marker rows inserted *after* the backup are **present** (proves a complete recovery through the archived logs). (3) `HEARTBEAT` in SERVICE_PDB has no gap. (4) `V$RECOVER_FILE` is empty and `V$DATAFILE` shows all files ONLINE. |
+### Phase C: ARCHIVELOG, which is also the specific scenario **[VERIFIED, branch `feat/archivelog-pdb`]**
+| # | Scenario | Script | Result |
+|---|---|---|---|
+| C1 | **Manual hot backup of AGENCE_PDB** | `21_sauvegarde_chaud_manuelle.sh`: in the PDB `ALTER DATABASE BEGIN BACKUP` (`V$BACKUP` = ACTIVE) → `tar` of the 4 PDB data files, database open → `END BACKUP` → `ARCHIVE LOG CURRENT` | 82 MB, 16 s |
+| C2 | **RMAN hot backup** | `22_sauvegarde_chaud_rman.sh` → `rman/20_sauvegarde_chaud_pdb.rman`: `BACKUP AS COMPRESSED BACKUPSET PLUGGABLE DATABASE agence_pdb PLUS ARCHIVELOG` | 92 MB, 23 s |
+| C3 | **Continuous queries on SERVICE_PDB** | `06_charge_continue.sh` in a second terminal | — |
+| C4 | **Failure** | `23_panne_pdb_agence.sh`: 3 bookings through `PKG_AGENCE` + log switch + marker (left in online redo), snapshot, `rm` of the PDB data files, `CLOSE ABORT`, reopen → `ORA-01157 / ORA-01110`. **[VERIFIED]** the deleted-but-open files stay readable until `CLOSE ABORT`. | AGENCE_PDB MOUNTED, root and SERVICE_PDB READ WRITE |
+| C5 | **Manual complete PDB restore** | `24_restauration_pdb_manuelle.sh`: untar the 4 files, `RECOVER AUTOMATIC DATAFILE 20,21,22,26` from root, `OPEN` the PDB | 7 s |
+| C6 | **RMAN complete PDB restore** | `25_restauration_pdb_rman.sh` → `rman/21_restauration_pdb.rman`: `RESTORE` / `RECOVER PLUGGABLE DATABASE agence_pdb`, `OPEN` | 20 s |
+| C7 | **Verification** | `26_verifier_restauration_pdb.sh`: `V$RECOVER_FILE` empty, files ONLINE, snapshot identical to the one taken **just before the failure**, markers present, HEARTBEAT max gap 1.3 s → OK | both restores OK |
 
 ### Point 6: failure-handling approach (for the report and the defence)
 1. **Detect**: alert log, error codes (`ORA-01157`, `ORA-01110`), `V$RECOVER_FILE`, `V$DATAFILE`, `V$PDBS`.
@@ -184,7 +184,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 | 3 | PL/SQL package, triggers, cursor, job + tests **(done, branch `feat/agence-plsql`)** | Yahya |
 | 4 | Phase A (cold backups, NOARCHIVELOG restore) **(done, branch `feat/sauvegardes-froid`)** | Rabii |
 | 4b | SERVICE_PDB schema + continuous workload **(done, branch `feat/service-pdb`)** | Rabii |
-| 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) | Both (the core of the subject) |
+| 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) **(done, branch `feat/archivelog-pdb`)** | Both (the core of the subject) |
 | 6 | Report (screenshots/outputs collected during phases 4-5) | Both |
 | 7 | Demo script + rehearsal (target 12 min, with an RMAN fallback recording in case the live demo fails) | Both |
 
