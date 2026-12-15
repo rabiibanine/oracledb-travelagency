@@ -26,6 +26,15 @@ sql_sysdba() {
   docker exec -i "$CONTAINER" sqlplus -S -L / as sysdba @"$SCRIPTS_CT/$script" "$@"
 }
 
+# sql_utilisateur COMPTE MOT_DE_PASSE PDB FICHIER : exécute un script SQL avec un
+# compte nominatif (ex. AGENCE_DEV). Connexion par /nolog + CONNECT pour que les
+# caractères spéciaux du mot de passe ne posent pas de problème au shell.
+sql_utilisateur() {
+  local compte="$1" mdp="$2" pdb="$3" script="$4"
+  printf 'CONNECT %s/"%s"@//localhost:1521/%s\n@%s\n' "$compte" "$mdp" "$pdb" "$SCRIPTS_CT/$script" \
+    | docker exec -i "$CONTAINER" sqlplus -S -L /nolog
+}
+
 # attendre_base : attend que la CDB et toutes les PDB soient ouvertes en READ WRITE.
 # L'image complète gvenzl/oracle-xe:21 n'a pas de HEALTHCHECK Docker, et la CDB
 # est ouverte quelques secondes avant les PDB : on interroge donc V$DATABASE et
@@ -34,6 +43,11 @@ sql_sysdba() {
 attendre_base() {
   local requete="SELECT 'PRET' FROM v\$database WHERE open_mode = 'READ WRITE'
     AND NOT EXISTS (SELECT 1 FROM v\$pdbs WHERE name <> 'PDB\$SEED' AND open_mode <> 'READ WRITE');"
+  # Conteneur arrêté (par exemple après un redémarrage de la machine) : on le relance
+  if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]]; then
+    echo ">> Conteneur $CONTAINER arrêté : démarrage (docker compose up -d)..."
+    (cd "$REPO_ROOT" && docker compose up -d)
+  fi
   echo ">> Attente de la base Oracle ($CONTAINER)..."
   until echo "$requete" | docker exec -i "$CONTAINER" sqlplus -S -L / as sysdba 2>/dev/null | grep -qx "PRET"; do
     sleep 5

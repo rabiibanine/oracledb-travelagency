@@ -19,6 +19,7 @@ docker compose up -d                  # démarre Oracle 21c XE (premier démarra
 ./scripts/shell/02_creer_schema_agence.sh  # schéma AGENCE_APP + ~7 700 lignes générées + contrôles
 ./scripts/shell/03_creer_utilisateurs.sh   # profils, rôles, comptes admin/dev/lecteur
 ./scripts/shell/04_tester_securite.sh      # 17 tests de sécurité (tous doivent être [OK])
+./scripts/shell/05_creer_plsql.sh          # package PKG_AGENCE, triggers, job + 19 tests PL/SQL
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`

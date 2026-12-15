@@ -2,6 +2,13 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/agence-plsql)
+- Phase 3: `20_creer_package.sql` (PKG_AGENCE + table RAPPORTS_MENSUELS), `21_creer_triggers.sql` (4 triggers), `22_creer_job.sql` (daily scheduler job), `23_tester_plsql.sql` (19 tests as AGENCE_DEV, rolled back).
+- `scripts/shell/05_creer_plsql.sh`; `env.sh`: new `sql_utilisateur` helper, `attendre_base` now starts the container if it is stopped (it used to wait forever after a reboot).
+- `11_creer_roles.sql` also grants EXECUTE on AGENCE_APP packages to ROLE_AGENCE_DEV.
+- Fix: `SET SERVEROUTPUT ON SIZE UNLIMITED -- comment` raised SP2-0158 (SQL*Plus does not allow a trailing comment on SET); comment moved to its own line in every script.
+- Decision 0012; PLAN.md section 3.4; walkthrough 03 (EN + FR).
+
 ## 2026-12-15 (branch feat/agence-users)
 - Phase 2: `scripts/sql/10_agence/10_creer_profils.sql` (PROF_ADMIN/DEV/LECTURE), `11_creer_roles.sql` (nested roles + object grants), `12_creer_utilisateurs.sql` (AGENCE_ADMIN/DEV/LECTEUR with quotas).
 - `scripts/shell/03_creer_utilisateurs.sh` and `04_tester_securite.sh` (17 automated tests, all passing).

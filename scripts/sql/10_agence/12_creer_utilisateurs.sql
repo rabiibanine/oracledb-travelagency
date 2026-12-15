@@ -18,7 +18,8 @@ SET VERIFY OFF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
-SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
+-- Le tampon DBMS_OUTPUT est propre à chaque conteneur : à réactiver après le changement
+SET SERVEROUTPUT ON SIZE UNLIMITED
 
 DECLARE
   PROCEDURE definir_utilisateur(p_nom VARCHAR2, p_mdp VARCHAR2, p_profil VARCHAR2,
