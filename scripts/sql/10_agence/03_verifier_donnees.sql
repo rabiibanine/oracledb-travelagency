@@ -15,6 +15,7 @@ COLUMN continent  FORMAT A10
 COLUMN statut     FORMAT A12
 
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
+SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
 ALTER SESSION SET CURRENT_SCHEMA = AGENCE_APP;
 
 PROMPT === Nombre de lignes par table ===

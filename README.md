@@ -17,6 +17,8 @@ Prérequis : Docker avec Compose, ~8 Go libres (image ~4,5 Go + base ~3,5 Go).
 docker compose up -d                  # démarre Oracle 21c XE (premier démarrage : 1 à 2 min)
 ./scripts/shell/01_creer_pdbs.sh      # supprime XEPDB1, crée AGENCE_PDB et SERVICE_PDB
 ./scripts/shell/02_creer_schema_agence.sh  # schéma AGENCE_APP + ~7 700 lignes générées + contrôles
+./scripts/shell/03_creer_utilisateurs.sh   # profils, rôles, comptes admin/dev/lecteur
+./scripts/shell/04_tester_securite.sh      # 17 tests de sécurité (tous doivent être [OK])
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`
