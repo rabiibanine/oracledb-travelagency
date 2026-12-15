@@ -2,6 +2,10 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/demo)
+- Phase 8: `demo/DEMO.md` (12 min outline), `demo/00_preparer_demo.sh`, `demo/01_demo.sh`, `demo/sql/01_demo_plsql.sql`, `demo/sortie_reference.txt` (recorded run, fallback).
+- Decision 0017; PLAN.md updated to the final layout; final summary walkthrough 08 (EN + FR); README quick start.
+
 ## 2026-12-15 (branch feat/rapport)
 - Report in French: `report/rapport.tex` (15 pages with title page and contents) and the built `report/rapport.pdf`; `report/build.sh` (XeLaTeX, two passes).
 - Fonts bundled in `report/fonts/` with their OFL licences: Plus Jakarta Sans (titles), Inter (body).
