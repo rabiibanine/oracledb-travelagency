@@ -22,7 +22,8 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE
 ALTER SYSTEM SET resource_limit = TRUE SCOPE = BOTH;
 
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
-SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
+-- Le tampon DBMS_OUTPUT est propre à chaque conteneur : à réactiver après le changement
+SET SERVEROUTPUT ON SIZE UNLIMITED
 
 DECLARE
   -- Crée le profil s'il n'existe pas, sinon le modifie avec les mêmes limites

@@ -19,7 +19,8 @@ SET SERVEROUTPUT ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
-SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
+-- Le tampon DBMS_OUTPUT est propre à chaque conteneur : à réactiver après le changement
+SET SERVEROUTPUT ON SIZE UNLIMITED
 
 -- Création des rôles manquants
 DECLARE
@@ -55,8 +56,8 @@ GRANT CREATE USER, ALTER USER, DROP USER,
       CREATE ANY VIEW TO role_agence_admin;
 
 -- ---------------------------------------------------------------- Privilèges objet
--- Boucle sur les tables de AGENCE_APP : toute nouvelle table est prise en
--- compte en relançant ce script.
+-- Boucle sur les tables et packages de AGENCE_APP : tout nouvel objet est pris
+-- en compte en relançant ce script.
 DECLARE
 BEGIN
   FOR t IN (SELECT table_name FROM dba_tables WHERE owner = 'AGENCE_APP' ORDER BY table_name) LOOP
@@ -67,6 +68,12 @@ BEGIN
       EXECUTE IMMEDIATE 'GRANT INSERT, UPDATE, DELETE ON agence_app.' || t.table_name || ' TO role_agence_dev';
     END IF;
     DBMS_OUTPUT.PUT_LINE('Droits accordés sur AGENCE_APP.' || t.table_name);
+  END LOOP;
+  -- Exécution des packages (phase 3) : réservée aux développeurs et admins
+  FOR p IN (SELECT object_name FROM dba_objects
+            WHERE owner = 'AGENCE_APP' AND object_type = 'PACKAGE') LOOP
+    EXECUTE IMMEDIATE 'GRANT EXECUTE ON agence_app.' || p.object_name || ' TO role_agence_dev';
+    DBMS_OUTPUT.PUT_LINE('EXECUTE accordé sur AGENCE_APP.' || p.object_name);
   END LOOP;
 END;
 /

@@ -95,14 +95,14 @@ Roles are nested (LECTURE ⊂ DEV ⊂ ADMIN); privileges go to roles, never to p
 `scripts/shell/04_tester_securite.sh` proves 17 rules (read-only INSERT refused, 2nd session refused, quota exceeded, weak password refused, lockout after 3 failures, etc.): **all pass**.
 Note: re-running phase 1 (`02_creer_schema_agence.sh`) drops the tables and therefore their object grants; re-run `03_creer_utilisateurs.sh` afterwards.
 
-### 3.4 PL/SQL automation (point 3)
-- **Function** `F_PRIX_TOTAL(reservation_id)`: price × seats, with a discount by number of seats or a loyalty discount.
-- **Procedure** `P_CREER_RESERVATION`: checks seats left, inserts the booking and decrements seats, all in one transaction, with clean exceptions.
-- **Procedure** `P_ANNULER_RESERVATION`: cancels a booking and gives the seats back.
-- **Triggers**: `BEFORE INSERT` on `RESERVATIONS` (no overbooking, no trip in the past); `AFTER INSERT/UPDATE/DELETE` → `RESERVATIONS_AUDIT`.
-- **Cursor**: `P_RAPPORT_MENSUEL` loops over an explicit cursor (revenue per destination per month) and fills a report table / prints with `DBMS_OUTPUT`.
-- **Scheduler job** (bonus): cancels unpaid `EN_ATTENTE` bookings older than 48 h.
-Grouped in a package `PKG_AGENCE`.
+### 3.4 PL/SQL automation (point 3) **[VERIFIED, branch `feat/agence-plsql`]**
+Package `AGENCE_APP.PKG_AGENCE`:
+- **Functions** `f_prix_total` (−5 % from 3 seats, −10 % for clients with ≥ 3 confirmed bookings, capped at 15 %), `f_places_disponibles`, `f_reste_a_payer`.
+- **Procedures** `p_creer_reservation` (locks the trip row `FOR UPDATE`), `p_enregistrer_paiement` (refuses overpayment, confirms when fully paid), `p_annuler_reservation`.
+- **Cursors** `p_expirer_reservations` (explicit cursor `FOR UPDATE` + `WHERE CURRENT OF`: cancels unpaid pending bookings departing within 7 days) and `p_rapport_mensuel` (parameterised cursor, revenue per destination → table `RAPPORTS_MENSUELS`).
+- **Triggers** `TRG_RESA_CONTROLE` (no past trip, no overbooking), `TRG_RESA_PLACES` (keeps `places_restantes` in sync), `TRG_RESA_AUDIT` (→ `RESERVATIONS_AUDIT`, with the real session user), `TRG_PAIEMENT_CONTROLE` (no payment on a cancelled booking).
+- **Scheduler job** `JOB_EXPIRER_RESERVATIONS`, daily at 02:00.
+`23_tester_plsql.sql` runs 19 tests as `AGENCE_DEV` and rolls everything back: **all pass** (decision 0012).
 
 ---
 
@@ -178,7 +178,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 | 0 | Docker compose, full XE image, check RMAN, SQL*Plus and shutdown behaviour, create the 2 PDBs **(done, branch `feat/docker-env`)** | Rabii |
 | 1 | AGENCE schema + data generation (≥1 000 rows) **(done, branch `feat/agence-schema`)** | Yahya |
 | 2 | Users / roles / profiles / quotas + test scripts **(done, branch `feat/agence-users`)** | Rabii |
-| 3 | PL/SQL package, triggers, cursor, job + tests | Yahya |
+| 3 | PL/SQL package, triggers, cursor, job + tests **(done, branch `feat/agence-plsql`)** | Yahya |
 | 4 | Phase A (cold backups, NOARCHIVELOG restore) | Rabii |
 | 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) | Both (the core of the subject) |
 | 6 | Report (screenshots/outputs collected during phases 4-5) | Both |
