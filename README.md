@@ -20,6 +20,9 @@ docker compose up -d                  # démarre Oracle 21c XE (premier démarra
 ./scripts/shell/03_creer_utilisateurs.sh   # profils, rôles, comptes admin/dev/lecteur
 ./scripts/shell/04_tester_securite.sh      # 17 tests de sécurité (tous doivent être [OK])
 ./scripts/shell/05_creer_plsql.sh          # package PKG_AGENCE, triggers, job + 19 tests PL/SQL
+./scripts/shell/08_creer_service.sh        # PDB Comptabilité : schéma + 2 000 écritures
+./scripts/shell/06_charge_continue.sh 60   # requêtes continues sur SERVICE_PDB (1/s)
+./scripts/shell/07_verifier_continuite.sh 5  # aucun trou dans HEARTBEAT ?
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`
