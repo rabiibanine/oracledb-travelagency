@@ -23,6 +23,11 @@ docker compose up -d                  # démarre Oracle 21c XE (premier démarra
 ./scripts/shell/08_creer_service.sh        # PDB Comptabilité : schéma + 2 000 écritures
 ./scripts/shell/06_charge_continue.sh 60   # requêtes continues sur SERVICE_PDB (1/s)
 ./scripts/shell/07_verifier_continuite.sh 5  # aucun trou dans HEARTBEAT ?
+# Phase 5 : NOARCHIVELOG
+./scripts/shell/10_sauvegarde_froid_manuelle.sh        # SHUTDOWN + tar de tous les fichiers
+./scripts/shell/11_sauvegarde_froid_rman.sh            # RMAN en MOUNT
+./scripts/shell/12_panne_noarchivelog.sh               # perte des fichiers de AGENCE_PDB
+./scripts/shell/13_restauration_noarchivelog_manuelle.sh   # ou 14_restauration_noarchivelog_rman.sh
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`

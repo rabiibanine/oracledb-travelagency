@@ -1,0 +1,31 @@
+# =============================================================================
+# 10_sauvegarde_froid.rman : sauvegarde À FROID de toute la CDB avec RMAN.
+#
+# En NOARCHIVELOG, RMAN ne peut sauvegarder qu'une base MONTÉE (pas ouverte)
+# après un arrêt propre : la sauvegarde est alors cohérente.
+# Usage : rman target / cmdfile=10_sauvegarde_froid.rman
+#         (via scripts/shell/11_sauvegarde_froid_rman.sh)
+# =============================================================================
+
+# Sauvegarde automatique du fichier de contrôle et du SPFILE après chaque
+# BACKUP : dans /backups (par défaut elle irait dans $ORACLE_HOME/dbs, à
+# l'intérieur du conteneur, donc perdue avec lui)
+CONFIGURE CONTROLFILE AUTOBACKUP ON;
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman/autobackup/%F';
+
+# Arrêt propre puis montage : fichiers fermés et cohérents
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+
+# Toute la CDB (racine, PDB$SEED, AGENCE_PDB, SERVICE_PDB), compressée
+BACKUP AS COMPRESSED BACKUPSET DATABASE
+  FORMAT '/backups/rman/froid/db_%U' TAG 'FROID_RMAN';
+
+# Fichier de contrôle et SPFILE dans des fichiers au nom fixe : indispensables
+# pour restaurer une base dont le fichier de contrôle est aussi à remplacer
+BACKUP CURRENT CONTROLFILE FORMAT '/backups/rman/froid/controlfile.bkp' REUSE TAG 'FROID_RMAN_CF';
+BACKUP SPFILE FORMAT '/backups/rman/froid/spfile.bkp' REUSE TAG 'FROID_RMAN_SPFILE';
+
+ALTER DATABASE OPEN;
+
+LIST BACKUP OF DATABASE SUMMARY;
