@@ -1,8 +1,8 @@
 # 0001: Oracle 21c XE full image in Docker
 
 - **Date:** 2026-12-15
-- **Status:** Proposed (waiting for Rabii and Yahya's review of docs/PLAN.md)
-- **Decided by:** agent (proposed)
+- **Status:** Accepted (2026-12-15: Rabii first asked for the slim image, then agreed to the full one once told slim has no RMAN)
+- **Decided by:** Rabii, on the agent's proposal
 
 ## Context
 We need a CDB with 2 user PDBs, ARCHIVELOG mode and RMAN. Rabii's machine (Arch Linux) already has Docker and the image `gvenzl/oracle-xe:21-slim`.
@@ -19,3 +19,6 @@ Use `gvenzl/oracle-xe:21` (full image) through a `docker/compose.yaml`, with dat
 ## Consequences
 - ~3 GB image download and limited disk space; old images/volumes may need to be cleaned up (with Rabii's OK).
 - XE limits: 2 GB instance RAM, 12 GB user data, 3 user PDBs. Enough for this project.
+
+## Follow-up (2026-12-15)
+The full image was pulled and contains `rman` and `sqlplus`. The `21-slim` image was removed with Rabii's OK to free disk space.
