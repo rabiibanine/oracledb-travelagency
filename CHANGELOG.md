@@ -2,6 +2,11 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/rapport)
+- Report in French: `report/rapport.tex` (15 pages with title page and contents) and the built `report/rapport.pdf`; `report/build.sh` (XeLaTeX, two passes).
+- Fonts bundled in `report/fonts/` with their OFL licences: Plus Jakarta Sans (titles), Inter (body).
+- Decision 0016; PLAN.md phase table; walkthrough 07 (EN + FR).
+
 ## 2026-12-15 (branch feat/archivelog-pdb)
 - Phase 6 (ARCHIVELOG, Sujet 6 scenario): `20_passer_archivelog.sh`, `21_sauvegarde_chaud_manuelle.sh`, `22_sauvegarde_chaud_rman.sh` + `rman/20_sauvegarde_chaud_pdb.rman`, `23_panne_pdb_agence.sh`, `24_restauration_pdb_manuelle.sh`, `25_restauration_pdb_rman.sh` + `rman/21_restauration_pdb.rman`, `26_verifier_restauration_pdb.sh`, `sql/90_verif/02_fichiers_pdb.sql`.
 - Continuity check: window in seconds, measured from the start of the current workload run (`backups/charge_debut.txt`).

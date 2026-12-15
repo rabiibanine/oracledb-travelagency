@@ -1,0 +1,584 @@
+% =============================================================================
+% rapport.tex : rapport du mini-projet « Administration des bases de données »
+% Sujet 6 : Agence de voyages (Oracle 21c XE, deux PDB).
+%
+% Compilation : ./build.sh   (XeLaTeX, deux passes pour la table des matières)
+% Polices     : Plus Jakarta Sans (titres) et Inter (texte), fournies dans
+%               fonts/ sous licence SIL OFL : aucune installation nécessaire.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Langue et polices --------------------------------------------------------
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\setmainfont{Inter}[
+  Path = fonts/, Extension = .otf,
+  UprightFont = *-Regular, ItalicFont = *-Italic,
+  BoldFont = *-SemiBold, BoldItalicFont = *-SemiBoldItalic]
+\newfontfamily\titres{PlusJakartaSans}[
+  Path = fonts/, Extension = .ttf,
+  UprightFont = *-Bold, BoldFont = *-ExtraBold]
+\newfontfamily\titresmoyen{PlusJakartaSans}[
+  Path = fonts/, Extension = .ttf, UprightFont = *-SemiBold]
+% Police à chasse fixe : Latin Modern Mono, fournie avec toute distribution TeX
+\setmonofont{lmmono10-regular.otf}[Scale = 1.05]
+
+% --- Mise en page --------------------------------------------------------------
+\usepackage[margin=2.3cm, top=2.5cm, bottom=2.5cm]{geometry}
+\usepackage{xcolor}
+\definecolor{principal}{HTML}{1F4E79}
+\definecolor{accent}{HTML}{C0504D}
+\definecolor{fondcode}{HTML}{F4F6F8}
+\definecolor{gris}{HTML}{5A6470}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\usepackage{booktabs, tabularx, array}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em, topsep=0.3em}
+\usepackage{csquotes}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{listings}
+
+\titleformat{\section}{\titres\LARGE\color{principal}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\titres\Large\color{principal}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\titresmoyen\large}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{gris}Mini-projet Oracle — Sujet 6 : Agence de voyages}
+\fancyhead[R]{\small\color{gris}Rabii \& Yahya}
+\fancyfoot[C]{\small\thepage}
+
+\lstset{
+  basicstyle=\ttfamily\small, backgroundcolor=\color{fondcode},
+  frame=single, rulecolor=\color{fondcode}, framesep=6pt,
+  xleftmargin=6pt, xrightmargin=6pt, columns=fullflexible,
+  keepspaces=true, breaklines=true, showstringspaces=false,
+  commentstyle=\color{gris}\itshape, keywordstyle=\color{principal}\bfseries,
+  aboveskip=0.6em, belowskip=0.6em}
+\lstdefinelanguage{rman}{morekeywords={BACKUP,RESTORE,RECOVER,PLUGGABLE,DATABASE,
+  ARCHIVELOG,PLUS,AS,COMPRESSED,BACKUPSET,FORMAT,TAG,CONTROLFILE,FROM,NOREDO,
+  STARTUP,SHUTDOWN,MOUNT,NOMOUNT,OPEN,RESETLOGS,ALTER,CONFIGURE,AUTOBACKUP,
+  SPFILE,IMMEDIATE,ABORT,ALL,CURRENT,REUSE}, sensitive=false, morecomment=[l]{\#}}
+
+\newtcolorbox{encadre}[1][]{colback=principal!5, colframe=principal,
+  boxrule=0.6pt, arc=2pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
+  fonttitle=\titresmoyen, #1}
+
+% \code{} : texte à chasse fixe, coupure de ligne permise après chaque « _ »
+% Colonne X alignée à gauche (pas de justification dans les cellules étroites)
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{{\ttfamily\def\_{\textunderscore\allowbreak}#1}}
+\emergencystretch=2em
+
+\begin{document}
+
+% =============================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2.5cm}
+  {\titresmoyen\large\color{gris} Module : Administration des bases de données\par}
+  \vspace{1.2cm}
+  {\titres\fontsize{30}{36}\selectfont\color{principal} Agence de voyages\par}
+  \vspace{0.4cm}
+  {\titres\fontsize{18}{24}\selectfont Deux PDB, sauvegarde et restauration\\ d'une seule PDB sous Oracle 21c\par}
+  \vspace{1.2cm}
+  {\color{accent}\rule{0.35\linewidth}{1.2pt}\par}
+  \vspace{1.2cm}
+  {\large Mini-projet de fin de module — Sujet 6\par}
+  \vfill
+  {\titresmoyen\Large Rabii \quad·\quad Yahya\par}
+  \vspace{0.6cm}
+  {\color{gris} Décembre 2026\par}
+  \vspace{1.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Introduction}
+
+Ce projet met en œuvre les tâches courantes d'un administrateur de bases de données Oracle sur un cas concret : une agence de voyages qui gère ses clients, ses voyages, les réservations et les paiements. Le sujet 6 ajoute une contrainte propre aux bases conteneurs (CDB) : une seconde base enfichable (PDB) héberge un autre service, la comptabilité, qui doit \textbf{continuer à fonctionner} pendant que la PDB de l'agence subit une panne puis est restaurée.
+
+Le travail couvre l'ensemble du cahier des charges :
+\begin{itemize}
+  \item une PDB dédiée, \code{AGENCE\_PDB}, avec 6 tables et plus de 7\,700 lignes générées par script ;
+  \item trois profils d'utilisateurs (administrateur, développeur, lecture seule) avec rôles, quotas, profils de mots de passe et privilèges ;
+  \item une automatisation PL/SQL : paquetage de fonctions et procédures, curseurs, déclencheurs et tâche planifiée ;
+  \item des sauvegardes à froid et à chaud, d'abord manuelles puis avec RMAN ;
+  \item une restauration en mode NOARCHIVELOG et une restauration complète en mode ARCHIVELOG, avec vérification des données ;
+  \item le scénario du sujet 6 : perte des fichiers de \code{AGENCE\_PDB} pendant que \code{SERVICE\_PDB} reste active, puis restauration de cette seule PDB, manuellement et avec RMAN.
+\end{itemize}
+
+Tous les scripts (SQL, RMAN, shell) sont commentés en français, numérotés dans l'ordre d'exécution et ré-exécutables. Chaque résultat présenté dans ce rapport provient d'une exécution réelle de ces scripts.
+
+% =============================================================================
+\section{Environnement et architecture}
+
+\subsection{Choix de l'environnement}
+
+La base tourne dans un conteneur Docker basé sur l'image \code{gvenzl/oracle-xe:21} (Oracle Database 21c Express Edition). L'édition XE est gratuite et accepte plusieurs PDB, ce qui suffit au sujet. La variante \enquote{slim} de l'image a été écartée car elle ne contient pas l'outil \code{rman}, indispensable à la moitié du projet.
+
+Trois dossiers de l'hôte sont montés dans le conteneur :
+\begin{itemize}
+  \item \code{oradata/} → \code{/opt/oracle/oradata} : fichiers de données, de contrôle et redo logs ;
+  \item \code{backups/} → \code{/backups} : sauvegardes et \textbf{archives}, volontairement séparées des données pour survivre à leur perte ;
+  \item \code{scripts/} → \code{/scripts} (lecture seule) : les scripts du projet.
+\end{itemize}
+
+Un fichier \code{compose.yaml} décrit le conteneur ; un fichier \code{.env}, non versionné, contient les mots de passe de démonstration. Les scripts shell passent par \code{docker exec} pour lancer \code{sqlplus} et \code{rman} dans le conteneur, ce qui évite d'installer un client Oracle sur l'hôte.
+
+\subsection{Architecture multitenant}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lYlr}
+\toprule
+Conteneur & Rôle & Tablespace applicatif & Taille \\
+\midrule
+\code{CDB\$ROOT} & racine : dictionnaire, undo, redo, contrôle & — & 1,4 Go \\
+\code{PDB\$SEED} & modèle en lecture seule & — & 0,6 Go \\
+\code{AGENCE\_PDB} & application de l'agence & \code{TS\_AGENCE} (100 Mo → 1 Go) & 0,7 Go \\
+\code{SERVICE\_PDB} & service comptabilité & \code{TS\_SERVICE} (50 Mo → 500 Mo) & 0,7 Go \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La PDB livrée par défaut (\code{XEPDB1}) a été supprimée pour libérer de l'espace : l'édition XE limite le volume de données utilisateur et la machine de développement dispose de peu de disque. Les deux PDB sont créées depuis \code{PDB\$SEED} avec \code{FILE\_NAME\_CONVERT}, chacune dans son propre dossier (\code{oradata/XE/AGENCE\_PDB/}, \code{oradata/XE/SERVICE\_PDB/}), puis \code{ALTER PLUGGABLE DATABASE … SAVE STATE} pour qu'elles s'ouvrent automatiquement au démarrage. Cette séparation physique rend le scénario de panne réaliste : on peut supprimer les fichiers d'une PDB sans toucher à ceux de l'autre.
+
+% =============================================================================
+\section{Schéma de l'agence et génération des données}
+
+\subsection{Modèle}
+
+Les objets appartiennent au schéma \code{AGENCE\_APP}, créé avec \code{NO AUTHENTICATION} : personne ne peut s'y connecter, il ne sert qu'à posséder les tables. Les utilisateurs travaillent avec leurs propres comptes, à travers des rôles (section~\ref{sec:securite}).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lrY}
+\toprule
+Table & Lignes & Contenu et contraintes principales \\
+\midrule
+\code{DESTINATIONS} & 50 & pays, ville, continent \\
+\code{CLIENTS} & 1\,000 & identité, e-mail unique, ville, dates \\
+\code{VOYAGES} & 300 & destination (FK), dates (retour > départ), prix > 0, capacité, places restantes \\
+\code{RESERVATIONS} & 3\,000 & client et voyage (FK), 1 à 10 places, montant, statut (\code{EN\_ATTENTE}, \code{CONFIRMEE}, \code{ANNULEE}) \\
+\code{PAIEMENTS} & 3\,365 & réservation (FK), montant > 0, mode de paiement \\
+\code{RESERVATIONS\_AUDIT} & — & journal alimenté par déclencheur \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les clés primaires sont des colonnes \code{IDENTITY}. Les clés étrangères sont indexées, ce qui évite les verrous de table lors des suppressions et accélère les jointures.
+
+\subsection{Génération reproductible}
+
+Le script \code{02\_generer\_donnees.sql} génère les 7\,715 lignes en PL/SQL à partir de listes de prénoms, noms et villes. Le générateur aléatoire est initialisé avec une graine fixe (\code{DBMS\_RANDOM.SEED(2026)}) : deux exécutions produisent exactement les mêmes données, ce qui a été vérifié par une empreinte \code{ORA\_HASH} identique. Les données respectent les règles métier : aucun voyage n'est surréservé, les places restantes correspondent aux réservations actives, aucun paiement ne dépasse le montant dû. Le script \code{03\_verifier\_donnees.sql} contrôle ces cinq règles après chaque génération.
+
+% =============================================================================
+\section{Utilisateurs, rôles et profils}\label{sec:securite}
+
+\subsection{Profils}
+
+Les limites de ressources sont activées (\code{RESOURCE\_LIMIT = TRUE}) et chaque compte reçoit un profil adapté à son niveau de risque :
+
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+Paramètre & \code{PROF\_ADMIN} & \code{PROF\_DEV} & \code{PROF\_LECTURE} \\
+\midrule
+Échecs avant verrouillage & 3 & 5 & 5 \\
+Durée du verrouillage & 1 h & 1 h & 1 h \\
+Durée de vie du mot de passe & 60 j & 90 j & 180 j \\
+Réutilisation & 5 changements / 365 j & 3 / 180 j & — \\
+Fonction de complexité & \code{ORA12C\_STRONG\_…} & \code{ORA12C\_VERIFY\_…} & \code{ORA12C\_VERIFY\_…} \\
+Sessions simultanées & 3 & 2 & 1 \\
+Inactivité maximale & 60 min & 30 min & 15 min \\
+Durée maximale de connexion & — & — & 4 h \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Rôles et comptes}
+
+Les rôles sont emboîtés, chacun héritant du précédent :
+\begin{itemize}
+  \item \code{ROLE\_AGENCE\_LECTURE} : \code{CREATE SESSION} et \code{SELECT} sur toutes les tables de \code{AGENCE\_APP} ;
+  \item \code{ROLE\_AGENCE\_DEV} : lecture + \code{INSERT/UPDATE/DELETE} sur les tables métier (pas sur le journal d'audit), \code{EXECUTE} sur le paquetage, création d'objets dans son propre schéma ;
+  \item \code{ROLE\_AGENCE\_ADMIN} : développeur + gestion des utilisateurs, rôles et profils de la PDB.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Compte & Rôle & Profil & Quota sur \code{TS\_AGENCE} \\
+\midrule
+\code{AGENCE\_ADMIN} & \code{ROLE\_AGENCE\_ADMIN} & \code{PROF\_ADMIN} & illimité \\
+\code{AGENCE\_DEV} & \code{ROLE\_AGENCE\_DEV} & \code{PROF\_DEV} & 20 Mo \\
+\code{AGENCE\_LECTEUR} & \code{ROLE\_AGENCE\_LECTURE} & \code{PROF\_LECTURE} & aucun \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les privilèges ne sont jamais accordés directement aux comptes : un nouvel employé reçoit simplement le rôle correspondant.
+
+\subsection{Vérification}
+
+Le script \code{04\_tester\_securite.sh} se connecte réellement avec chaque compte et vérifie 17 comportements attendus, dont : le lecteur ne peut ni écrire (\code{ORA-01031}) ni ouvrir une seconde session (\code{ORA-02391}) ; le développeur ne peut pas modifier le journal d'audit, ni dépasser son quota de 20 Mo (\code{ORA-01536}) ; un mot de passe faible est refusé (\code{ORA-28003}) ; trois mauvais mots de passe verrouillent le compte (\code{ORA-28000}). Les 17 tests réussissent.
+
+% =============================================================================
+\section{Automatisation PL/SQL}
+
+\subsection{Paquetage \code{PKG\_AGENCE}}
+
+Toute la logique métier est regroupée dans un paquetage, ce qui permet de n'accorder qu'un seul privilège \code{EXECUTE} :
+
+\begin{itemize}
+  \item \textbf{fonctions} : \code{f\_prix\_total} (prix d'une réservation), \code{f\_places\_disponibles}, \code{f\_reste\_a\_payer} ;
+  \item \textbf{procédures} : \code{p\_creer\_reservation} (verrouille la ligne du voyage avec \code{SELECT … FOR UPDATE} pour empêcher deux clients de prendre la dernière place), \code{p\_enregistrer\_paiement} (passe la réservation à \code{CONFIRMEE} quand elle est soldée), \code{p\_annuler\_reservation} ;
+  \item \textbf{curseurs} : \code{p\_expirer\_reservations} parcourt avec un curseur \code{FOR UPDATE} les réservations en attente, non payées et dont le départ est dans moins de 7 jours, et les annule avec \code{WHERE CURRENT OF} ; \code{p\_rapport\_mensuel} utilise un curseur paramétré pour calculer le chiffre d'affaires d'un mois par destination et l'enregistre dans \code{RAPPORTS\_MENSUELS}.
+\end{itemize}
+
+Les erreurs métier utilisent des codes dédiés (\code{-20001} à \code{-20030}) levés par \code{RAISE\_APPLICATION\_ERROR}, avec des messages en français.
+
+\subsection{Déclencheurs}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Déclencheur & Rôle \\
+\midrule
+\code{TRG\_RESA\_CONTROLE} & avant insertion : refuse un voyage déjà parti ou sans assez de places ; calcule le montant \\
+\code{TRG\_RESA\_PLACES} & après insertion ou changement de statut : tient à jour \code{VOYAGES.places\_restantes} \\
+\code{TRG\_RESA\_AUDIT} & après toute modification : écrit l'opération, l'ancien et le nouveau statut et l'utilisateur dans \code{RESERVATIONS\_AUDIT} \\
+\code{TRG\_PAIEMENT\_CONTROLE} & avant insertion : refuse un paiement sur une réservation annulée \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les contrôles sont placés dans les déclencheurs, et pas seulement dans le paquetage, pour s'appliquer aussi aux requêtes \code{INSERT} ou \code{UPDATE} lancées directement par un développeur.
+
+\subsection{Tâche planifiée et tests}
+
+Une tâche \code{DBMS\_SCHEDULER}, \code{JOB\_EXPIRER\_RESERVATIONS}, lance \code{p\_expirer\_reservations} chaque nuit à 2\,h. Le script \code{23\_tester\_plsql.sql}, exécuté avec le compte \code{AGENCE\_DEV}, vérifie 19 cas (calculs, réservation, surréservation refusée, paiement, annulation, audit, expiration, rapport) puis annule toutes ses modifications. Les 19 tests réussissent.
+
+% =============================================================================
+\section{La PDB de service et la charge continue}
+
+\code{SERVICE\_PDB} héberge un petit schéma de comptabilité, \code{SERVICE\_APP} : un plan de 20 comptes, 2\,000 écritures et une table \code{HEARTBEAT}. Le compte applicatif \code{COMPTA\_USER} n'a que les droits nécessaires.
+
+Le script \code{06\_charge\_continue.sh} simule l'activité du service : chaque seconde, il se connecte à \code{SERVICE\_PDB} par le réseau (comme une vraie application), lit le solde global, insère une écriture et une ligne \code{HEARTBEAT}, puis valide. Il affiche une ligne \code{SERVICE\_PDB OK} ou l'erreur Oracle reçue.
+
+Le script \code{07\_verifier\_continuite.sh} mesure ensuite le plus grand écart entre deux battements consécutifs grâce à la fonction analytique \code{LAG}. Un écart de plus de 10 secondes signale une interruption du service. C'est la preuve, pendant la démonstration, que la panne et la restauration de l'agence n'ont pas affecté la comptabilité.
+
+% =============================================================================
+\section{Stratégie de sauvegarde}
+
+\subsection{Vérifier une restauration}
+
+Une restauration n'a de valeur que si l'on peut prouver que les données sont revenues. Deux outils sont utilisés tout au long des scénarios :
+\begin{itemize}
+  \item une \textbf{photographie} des données (\code{90\_verif/00\_etat\_donnees.sql}) : pour chaque table, le nombre de lignes et une empreinte égale à la somme des \code{ORA\_HASH} de toutes les colonnes de chaque ligne. Deux photographies identiques, comparées avec \code{diff}, signifient les mêmes données ligne pour ligne ;
+  \item un \textbf{marqueur} : un client nommé \code{MARQUEUR}, inséré \emph{après} la sauvegarde. Sa présence ou son absence montre si les modifications postérieures à la sauvegarde ont été récupérées.
+\end{itemize}
+
+\subsection{Sauvegardes à froid (mode NOARCHIVELOG)}
+
+\subsubsection{Manuelle}
+
+Le script \code{10\_sauvegarde\_froid\_manuelle.sh} construit la liste des fichiers à partir du dictionnaire, ce qui évite d'en oublier un :
+\begin{lstlisting}[language=SQL]
+SELECT name   FROM v$datafile      -- racine, PDB$SEED, les deux PDB
+UNION ALL SELECT name   FROM v$controlfile
+UNION ALL SELECT member FROM v$logfile
+-- + SPFILE et fichier de mots de passe (oradata/dbconfig/XE)
+\end{lstlisting}
+Il arrête ensuite la base proprement (\code{SHUTDOWN IMMEDIATE}) pour que tous les fichiers soient cohérents, copie les 21 fichiers dans une archive compressée, puis redémarre la base. Les fichiers temporaires ne sont pas sauvegardés : Oracle les recrée.
+
+\subsubsection{Avec RMAN}
+
+En mode NOARCHIVELOG, RMAN ne peut sauvegarder qu'une base montée et non ouverte :
+\begin{lstlisting}[language=rman]
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+BACKUP AS COMPRESSED BACKUPSET DATABASE
+  FORMAT '/backups/rman/froid/db_%U' TAG 'FROID_RMAN';
+BACKUP CURRENT CONTROLFILE FORMAT '/backups/rman/froid/controlfile.bkp' REUSE;
+BACKUP SPFILE FORMAT '/backups/rman/froid/spfile.bkp' REUSE;
+ALTER DATABASE OPEN;
+\end{lstlisting}
+Le fichier de contrôle est sauvegardé sous un nom fixe pour pouvoir le restaurer sans catalogue RMAN. La sauvegarde automatique du fichier de contrôle est redirigée vers \code{/backups/rman/autobackup} : par défaut elle irait dans \code{\$ORACLE\_HOME/dbs}, à l'intérieur du conteneur.
+
+\subsection{Passage en ARCHIVELOG}
+
+\begin{lstlisting}[language=SQL]
+ALTER SYSTEM SET log_archive_dest_1 = 'LOCATION=/backups/arch' SCOPE = SPFILE;
+SHUTDOWN IMMEDIATE
+STARTUP MOUNT
+ALTER DATABASE ARCHIVELOG;
+ALTER DATABASE OPEN;
+ARCHIVE LOG LIST   -- Database log mode : Archive Mode
+\end{lstlisting}
+Les archives sont placées hors de \code{oradata} : si les fichiers de données disparaissent, les archives nécessaires à leur récupération doivent rester disponibles.
+
+\subsection{Sauvegardes à chaud de \code{AGENCE\_PDB} (mode ARCHIVELOG)}
+
+\subsubsection{Manuelle}
+
+La base reste ouverte et utilisée pendant la copie. Le mode \code{BACKUP} rend la copie exploitable : il fige le point de contrôle dans l'en-tête des fichiers et journalise l'image complète d'un bloc à sa première modification, ce qui protège des blocs copiés pendant leur écriture.
+\begin{lstlisting}[language=SQL]
+ALTER SESSION SET CONTAINER = AGENCE_PDB;
+ALTER DATABASE BEGIN BACKUP;      -- seuls les fichiers de la PDB
+-- copie (tar) des 4 fichiers de données de AGENCE_PDB, base ouverte
+ALTER DATABASE END BACKUP;
+ALTER SESSION SET CONTAINER = CDB$ROOT;
+ALTER SYSTEM ARCHIVE LOG CURRENT; -- archive le redo couvrant la copie
+\end{lstlisting}
+
+\subsubsection{Avec RMAN}
+
+RMAN lit les blocs à travers Oracle et relit tout bloc incohérent : le mode \code{BACKUP} n'est pas nécessaire.
+\begin{lstlisting}[language=rman]
+BACKUP AS COMPRESSED BACKUPSET
+  PLUGGABLE DATABASE agence_pdb FORMAT '/backups/rman/chaud/agence_%U'
+  PLUS ARCHIVELOG FORMAT '/backups/rman/chaud/arch_%U';
+\end{lstlisting}
+\code{PLUS ARCHIVELOG} archive le journal courant et sauvegarde aussi les archives, ce qui rend la sauvegarde autonome.
+
+\subsection{Mesures}
+
+\begin{center}
+\small
+\begin{tabular}{lllrr}
+\toprule
+Sauvegarde & Mode & Périmètre & Taille & Durée \\
+\midrule
+À froid manuelle (\code{tar.gz}) & NOARCHIVELOG & CDB complète (3,5 Go) & 513 Mo & 1 min 34 \\
+À froid RMAN (compressée) & NOARCHIVELOG & CDB complète & 552 Mo & 1 min 42 \\
+À chaud manuelle (\code{tar.gz}) & ARCHIVELOG & \code{AGENCE\_PDB} & 82 Mo & 16 s \\
+À chaud RMAN (compressée) & ARCHIVELOG & \code{AGENCE\_PDB} + archives & 92 Mo & 23 s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La compression était nécessaire : la machine de développement n'avait que 3,9 Go d'espace libre pour une base de 3,5 Go. Les sauvegardes à chaud de la seule PDB sont huit fois plus rapides et ne demandent aucun arrêt.
+
+% =============================================================================
+\section{Restauration en mode NOARCHIVELOG}
+
+\subsection{La panne}
+
+Le script \code{12\_panne\_noarchivelog.sh} insère un marqueur, arrête brutalement l'instance (\code{SHUTDOWN ABORT}) et supprime les fichiers de données de \code{AGENCE\_PDB}. Au redémarrage :
+\begin{lstlisting}
+Database mounted.
+ORA-01157: cannot identify/lock data file 20 - see DBWR trace file
+ORA-01110: data file 20: '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+PDB$SEED     MOUNTED
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  MOUNTED
+\end{lstlisting}
+Constat important : \textbf{toute la CDB reste montée}, la comptabilité comprise. Après un arrêt brutal, Oracle doit effectuer une récupération d'instance qui a besoin de tous les fichiers de données.
+
+\subsection{Restauration}
+
+Sans archives, il est impossible de remettre à niveau des fichiers plus anciens que le reste de la base : on restaure \textbf{toute la CDB} à l'état de la sauvegarde.
+
+\begin{itemize}
+  \item \textbf{Manuellement} (\code{13\_…}) : \code{SHUTDOWN ABORT}, extraction de l'archive par-dessus les fichiers actuels (données, contrôle, redo), \code{STARTUP}. Durée : 32 s.
+  \item \textbf{Avec RMAN} (\code{14\_…}) :
+\begin{lstlisting}[language=rman]
+STARTUP NOMOUNT;
+RESTORE CONTROLFILE FROM '/backups/rman/froid/controlfile.bkp';
+ALTER DATABASE MOUNT;
+RESTORE DATABASE;
+RECOVER DATABASE NOREDO;      -- aucun redo à appliquer
+ALTER DATABASE OPEN RESETLOGS; -- nouvelle incarnation
+ALTER PLUGGABLE DATABASE ALL OPEN;
+\end{lstlisting}
+  Durée : 1 min 20. \code{RESETLOGS} est obligatoire après la restauration d'un fichier de contrôle.
+\end{itemize}
+
+\subsection{Vérification}
+
+Dans les deux cas, les données de \code{AGENCE\_PDB} (7 tables) et de \code{SERVICE\_PDB} (3 tables) sont identiques à la photographie prise lors de la sauvegarde, et le marqueur a disparu :
+\begin{lstlisting}
+>> Données identiques à la référence (7 tables comparées).
+>> Données identiques à la référence (3 tables comparées).
+>> Marqueurs présents : 0 (attendu 0 : en NOARCHIVELOG, ce qui suit la sauvegarde est perdu)
+\end{lstlisting}
+C'est la limite du mode NOARCHIVELOG : tout ce qui a été fait après la dernière sauvegarde est perdu, et la panne d'une PDB arrête toutes les autres.
+
+% =============================================================================
+\section{Scénario du sujet 6 : restauration de la seule \code{AGENCE\_PDB}}
+
+\subsection{Déroulement de la panne}
+
+La charge continue tourne sur \code{SERVICE\_PDB} dans un second terminal. Le script \code{23\_panne\_pdb\_agence.sh} :
+\begin{enumerate}
+  \item crée trois réservations via \code{PKG\_AGENCE} et force une bascule de journal : ces modifications sont dans les \textbf{archives} ;
+  \item insère un marqueur, qui reste uniquement dans le \textbf{redo en ligne} ;
+  \item prend une photographie \enquote{juste avant la panne} : c'est l'état que la restauration doit retrouver ;
+  \item supprime les fichiers de données de \code{AGENCE\_PDB}, base ouverte ;
+  \item ferme brutalement la PDB (\code{CLOSE ABORT}) et tente de la rouvrir.
+\end{enumerate}
+
+Sous Linux, un fichier supprimé reste lisible tant qu'un processus le garde ouvert : la suppression seule ne provoque aucune erreur visible. C'est la fermeture de la PDB qui libère les fichiers, et la réouverture échoue :
+\begin{lstlisting}
+ORA-01157: cannot identify/lock data file 26 - see DBWR trace file
+ORA-01110: data file 26: '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+PDB$SEED     READ ONLY
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  READ WRITE
+\end{lstlisting}
+Contrairement au mode NOARCHIVELOG, seule \code{AGENCE\_PDB} est arrêtée ; la racine et la comptabilité restent ouvertes.
+
+\subsection{Restauration manuelle}
+
+Le script \code{24\_restauration\_pdb\_manuelle.sh} remet en place les quatre fichiers de la sauvegarde à chaud, puis lance la récupération depuis la racine :
+\begin{lstlisting}[language=SQL]
+RECOVER AUTOMATIC DATAFILE 20,21,22,26
+-- Media recovery complete.
+ALTER PLUGGABLE DATABASE agence_pdb OPEN;
+\end{lstlisting}
+\code{AUTOMATIC} permet à SQL*Plus de prendre lui-même les archives dans \code{/backups/arch}, puis le redo en ligne. Les numéros de fichiers sont lus dans \code{V\$DATAFILE}. Durée totale : 7 secondes.
+
+\subsection{Restauration avec RMAN}
+
+Après une nouvelle panne, le script \code{25\_restauration\_pdb\_rman.sh} exécute :
+\begin{lstlisting}[language=rman]
+RESTORE PLUGGABLE DATABASE agence_pdb;
+RECOVER PLUGGABLE DATABASE agence_pdb;
+ALTER PLUGGABLE DATABASE agence_pdb OPEN;
+\end{lstlisting}
+RMAN choisit la sauvegarde la plus récente de la PDB, puis applique les archives nécessaires :
+\begin{lstlisting}
+archived log file name=/backups/arch/arch_1_4_1252093080.arc thread=1 sequence=4
+archived log file name=/backups/arch/arch_1_5_1252093080.arc thread=1 sequence=5
+media recovery complete, elapsed time: 00:00:01
+\end{lstlisting}
+Durée totale : 20 secondes. Aucun \code{RESETLOGS} n'est nécessaire : la récupération est complète et le fichier de contrôle courant est intact.
+
+\subsection{Vérification}
+
+Le script \code{26\_verifier\_restauration\_pdb.sh}, lancé après chaque restauration, contrôle quatre points :
+
+\begin{center}
+\begin{tabularx}{\linewidth}{Yl}
+\toprule
+Contrôle & Résultat (manuel et RMAN) \\
+\midrule
+\code{V\$RECOVER\_FILE} vide, fichiers de la PDB \code{ONLINE} & 0 fichier à récupérer \\
+Données identiques à la photographie \emph{d'avant la panne} & 7 tables identiques \\
+Marqueurs insérés après la sauvegarde présents & 1 puis 2 \\
+Plus grand écart entre deux battements de \code{SERVICE\_PDB} & 1,3 s : aucune interruption \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La comparaison se fait avec l'état d'avant la panne, et non avec celui de la sauvegarde : la restauration est \textbf{complète}, sans aucune perte. Les trois réservations (récupérées depuis les archives) et le dernier marqueur (récupéré depuis le redo en ligne) sont présents. Pendant toute la durée de la panne et des restaurations, la comptabilité a continué à répondre chaque seconde.
+
+% =============================================================================
+\section{Démarche de gestion des pannes}
+
+L'expérience des deux scénarios conduit à la démarche suivante :
+
+\begin{enumerate}
+  \item \textbf{Détecter} : messages d'erreur (\code{ORA-01157}, \code{ORA-01110}), journal d'alerte, vues \code{V\$RECOVER\_FILE}, \code{V\$DATAFILE} et \code{V\$PDBS}.
+  \item \textbf{Délimiter} : identifier les fichiers touchés et le conteneur auquel ils appartiennent. Ici, seuls les fichiers de \code{AGENCE\_PDB} manquent ; la racine et \code{SERVICE\_PDB} sont saines.
+  \item \textbf{Isoler} : fermer la PDB endommagée (\code{CLOSE ABORT}) sans toucher au reste de la CDB.
+  \item \textbf{Restaurer} les fichiers depuis la sauvegarde la plus récente : copie manuelle ou \code{RESTORE PLUGGABLE DATABASE}.
+  \item \textbf{Récupérer} en appliquant les archives puis le redo en ligne (\code{RECOVER}) pour une restauration complète.
+  \item \textbf{Ouvrir et vérifier} : état des PDB, \code{V\$RECOVER\_FILE}, photographie des données, continuité des autres services.
+  \item \textbf{Analyser} : cause de la panne, durée d'indisponibilité, ajustement de la fréquence des sauvegardes.
+\end{enumerate}
+
+\begin{encadre}[title=Ce que montrent les deux scénarios]
+\begin{tabular}{@{}lll@{}}
+ & NOARCHIVELOG & ARCHIVELOG \\
+\midrule
+Services arrêtés par la panne & toute la CDB & \code{AGENCE\_PDB} seule \\
+Périmètre de la restauration & toute la CDB & \code{AGENCE\_PDB} seule \\
+Données perdues & tout depuis la sauvegarde & aucune \\
+Arrêt nécessaire pour sauvegarder & oui & non \\
+\end{tabular}
+\end{encadre}
+
+% =============================================================================
+\section{Comparaison manuel / RMAN et conclusion}
+
+\subsection{Manuel ou RMAN}
+
+Les deux méthodes donnent le même résultat, mais pas avec le même niveau de risque :
+\begin{itemize}
+  \item la méthode \textbf{manuelle} oblige à connaître la liste exacte des fichiers, à gérer le mode \code{BACKUP}, à archiver le bon journal et à savoir quels fichiers récupérer. Un oubli (fichier de contrôle, SPFILE derrière un lien symbolique, \code{END BACKUP}) rend la sauvegarde inutilisable, souvent sans qu'on s'en aperçoive avant d'en avoir besoin ;
+  \item \textbf{RMAN} enregistre les sauvegardes et les archives dans le fichier de contrôle, choisit lui-même la sauvegarde et les archives à utiliser, compresse, vérifie les blocs et n'a pas besoin du mode \code{BACKUP}. Les commandes de restauration tiennent en trois lignes.
+\end{itemize}
+La méthode manuelle reste formatrice : elle montre ce que fait RMAN. En production, RMAN est le choix évident.
+
+\subsection{Difficultés rencontrées}
+
+\begin{itemize}
+  \item L'image Docker \enquote{slim} ne contient pas RMAN : passage à l'image complète.
+  \item Dans l'image utilisée, le SPFILE et le fichier de mots de passe sont des liens symboliques : il faut sauvegarder les fichiers réels.
+  \item Après un changement de conteneur, SQL*Plus perd le tampon \code{DBMS\_OUTPUT} : il faut le réactiver.
+  \item La suppression d'un fichier ouvert n'est pas détectée immédiatement sous Linux : il faut fermer la PDB pour provoquer l'erreur.
+  \item L'espace disque limité a imposé la compression de toutes les sauvegardes.
+\end{itemize}
+
+\subsection{Conclusion}
+
+Le projet met en place une base Oracle multitenant complète : schéma, données, sécurité, automatisation, puis toute la chaîne de sauvegarde et de restauration. Le point central du sujet est démontré et vérifié : en mode ARCHIVELOG, la perte totale des fichiers d'une PDB se répare en quelques secondes, sans aucune perte de données, pendant que l'autre PDB continue de servir ses utilisateurs. En mode NOARCHIVELOG, la même panne arrête tout et fait perdre toutes les modifications depuis la dernière sauvegarde. Pour une agence qui enregistre des réservations et des paiements en continu, le mode ARCHIVELOG associé à des sauvegardes RMAN régulières est indispensable.
+
+% =============================================================================
+\newpage
+\appendix
+\section{Liste des scripts}
+
+Tous les scripts shell sont dans \code{scripts/shell/} et se lancent depuis la racine du dépôt.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Script & Rôle \\
+\midrule
+\code{00\_preparer\_hote.sh} & dossiers \code{oradata/} et \code{backups/}, fichier \code{.env} \\
+\code{01\_creer\_pdbs.sh} & suppression de \code{XEPDB1}, création des deux PDB et des tablespaces \\
+\code{02\_creer\_schema\_agence.sh} & schéma, tables, génération et vérification des données \\
+\code{03\_creer\_utilisateurs.sh} & profils, rôles et comptes \\
+\code{04\_tester\_securite.sh} & 17 tests de sécurité \\
+\code{05\_creer\_plsql.sh} & paquetage, déclencheurs, tâche planifiée et 19 tests \\
+\code{08\_creer\_service.sh} & schéma de comptabilité de \code{SERVICE\_PDB} \\
+\code{06\_charge\_continue.sh} & charge continue sur \code{SERVICE\_PDB} \\
+\code{07\_verifier\_continuite.sh} & plus grand écart entre deux battements \\
+\midrule
+\code{10\_sauvegarde\_froid\_manuelle.sh} & sauvegarde à froid manuelle de la CDB \\
+\code{11\_sauvegarde\_froid\_rman.sh} & sauvegarde à froid RMAN de la CDB \\
+\code{12\_panne\_noarchivelog.sh} & panne en NOARCHIVELOG \\
+\code{13\_restauration\_noarchivelog\_manuelle.sh} & restauration manuelle\newline de la CDB \\
+\code{14\_restauration\_noarchivelog\_rman.sh} & restauration RMAN de la CDB \\
+\midrule
+\code{20\_passer\_archivelog.sh} & passage en ARCHIVELOG \\
+\code{21\_sauvegarde\_chaud\_manuelle.sh} & sauvegarde à chaud manuelle de \code{AGENCE\_PDB} \\
+\code{22\_sauvegarde\_chaud\_rman.sh} & sauvegarde à chaud RMAN de \code{AGENCE\_PDB} \\
+\code{23\_panne\_pdb\_agence.sh} & panne de \code{AGENCE\_PDB}, base ouverte \\
+\code{24\_restauration\_pdb\_manuelle.sh} & restauration manuelle de \code{AGENCE\_PDB} \\
+\code{25\_restauration\_pdb\_rman.sh} & restauration RMAN de \code{AGENCE\_PDB} \\
+\code{26\_verifier\_restauration\_pdb.sh} & vérifications après restauration \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les scripts SQL sont dans \code{scripts/sql/} (\code{00\_cdb}, \code{10\_agence}, \code{20\_service}, \code{90\_verif}) et les scripts RMAN dans \code{scripts/rman/}. Le dépôt contient aussi un guide détaillé de chaque phase, en français et en anglais, dans \code{docs/walkthroughs/}.
+
+\end{document}
