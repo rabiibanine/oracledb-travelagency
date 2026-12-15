@@ -35,15 +35,16 @@ Items marked **[GUESS]** are assumptions not yet confirmed; items marked **[VERI
 | Oracle | Oracle Database **21c XE** in Docker (`gvenzl/oracle-xe`) **[VERIFIED: Docker installed]** |
 | Image | **`gvenzl/oracle-xe:21` (full)**, not `21-slim`. The slim image already on the machine has **no `rman` binary** **[VERIFIED]**, so it cannot be used for this project. |
 | CDB | `XE` (the XE default) |
-| PDBs | `AGENCE_PDB` (travel agency) and `SERVICE_PDB` (second service, see 3.2). XE allows up to 3 user PDBs, so this fits. The default `XEPDB1` is dropped or left unused **[GUESS: drop it to save disk]**. |
-| Data files | Bind-mounted to a host folder (e.g. `./oradata`), so we can see, copy and delete the PDB files from the host during the demo. |
-| Backups | A second bind mount (e.g. `./backups/{cold,hot,rman}`), ignored by git. |
-| Startup | A `docker/compose.yaml` so Rabii and Yahya get the exact same setup with one command. |
+| PDBs | `AGENCE_PDB` (travel agency) and `SERVICE_PDB` (second service, see 3.2). XE allows up to 3 user PDBs, so this fits. The default `XEPDB1` is **dropped** to save ~650 MB **[VERIFIED, decision 0005]**. |
+| Data files | Bind-mounted to `./oradata`. The files belong to the container's `oracle` user (uid 54321) and are not readable by the host user, so every copy/delete is done through `docker exec` **[VERIFIED, decision 0006]**. |
+| Backups | Bind mount `./backups/{froid,chaud,rman,arch}` → `/backups` in the container, ignored by git. |
+| Startup | `compose.yaml` at the repo root + `.env` (from `.env.example`), so Rabii and Yahya get the exact same setup **[VERIFIED, decision 0006]**. |
 
 **Constraints to watch**
 - XE 21c limits: 2 GB RAM for the instance, 12 GB of user data, 3 PDBs. Our data volume is small, so this is fine.
-- **Disk is tight.** Full image ~3 GB + data files ~2-3 GB + several backup copies (manual cold, manual hot, RMAN cold, RMAN hot, archived logs). Docker currently reports ~5 GB of reclaimable images and ~3.9 GB of unused volumes; freeing some of that (for instance the old `21-slim` image once the full one is pulled) is likely needed. Nothing will be deleted without asking.
-- **[GUESS]** Shutting the database down from SQL*Plus inside the gvenzl container keeps the container alive (needed for cold backups and `STARTUP MOUNT`). To verify in phase 0; if not, cold backups are taken by stopping the container and copying the bind-mounted files from the host.
+- **Disk is tight.** After phase 0 (full image 4.5 GB on disk, `21-slim` removed with Rabii's OK, `XEPDB1` dropped) the database is ~3.5 GB and the host has ~4 GB free. An uncompressed full copy of the CDB would not fit next to RMAN backups, so **cold/hot manual copies will be compressed (`tar` + `gzip`) and RMAN will use `AS COMPRESSED BACKUPSET`**; old backups are deleted between phases. **[GUESS]** Data files are mostly empty, so compression should bring a full copy under ~1 GB.
+- **[VERIFIED]** `SHUTDOWN IMMEDIATE` from SQL*Plus keeps the container running, and `STARTUP MOUNT` / `ALTER DATABASE OPEN` work, so cold backups and RMAN mount-mode operations happen inside the running container. Both PDBs reopen automatically (`SAVE STATE`).
+- **[VERIFIED]** The full image has no Docker `HEALTHCHECK`; `scripts/shell/env.sh` waits by querying `V$DATABASE` / `V$PDBS` instead.
 - **[CONFIRMED]** Yahya uses Linux + Docker. If Yahya uses a VM or a native install, scripts must avoid hard-coded container paths (we will use variables in the shell scripts).
 
 ---
@@ -124,7 +125,7 @@ The order matters because some steps need NOARCHIVELOG and others need ARCHIVELO
 | C1 | **Manual hot backup of AGENCE_PDB** | While the database is open: `ALTER SESSION SET CONTAINER=AGENCE_PDB; ALTER DATABASE BEGIN BACKUP;` → copy the PDB data files → `END BACKUP` → `ALTER SYSTEM ARCHIVE LOG CURRENT` (from root) → `ALTER DATABASE BACKUP CONTROLFILE TO '...'`. |
 | C2 | **RMAN hot backup** | `BACKUP PLUGGABLE DATABASE AGENCE_PDB PLUS ARCHIVELOG;` (plus a full `BACKUP DATABASE PLUS ARCHIVELOG` for completeness). |
 | C3 | **Start continuous queries on SERVICE_PDB** | Workload script from 3.2 running in a second terminal. |
-| C4 | **Simulate the failure** | Insert marker rows in AGENCE_PDB *after* the backups, then `rm` the AGENCE_PDB data files on the host. **[GUESS]** Linux keeps deleted-but-open files readable, so Oracle may not notice right away; we force detection with `ALTER PLUGGABLE DATABASE AGENCE_PDB CLOSE ABORT` and a reopen attempt → `ORA-01157 / ORA-01110`. |
+| C4 | **Simulate the failure** | Insert marker rows in AGENCE_PDB *after* the backups, then `rm` the AGENCE_PDB data files (through `docker exec`). **[GUESS]** Linux keeps deleted-but-open files readable, so Oracle may not notice right away; we force detection with `ALTER PLUGGABLE DATABASE AGENCE_PDB CLOSE ABORT` and a reopen attempt → `ORA-01157 / ORA-01110`. |
 | C5 | **Manual complete restore of the PDB only** | AGENCE_PDB stays closed while root and SERVICE_PDB stay open → copy the C1 files back → `RECOVER` the PDB data files (SQL*Plus applies the archived logs) → `ALTER PLUGGABLE DATABASE AGENCE_PDB OPEN`. |
 | C6 | **RMAN complete restore of the PDB only** | Repeat C4, then in RMAN: `ALTER PLUGGABLE DATABASE AGENCE_PDB CLOSE ABORT; RESTORE PLUGGABLE DATABASE AGENCE_PDB; RECOVER PLUGGABLE DATABASE AGENCE_PDB; ALTER PLUGGABLE DATABASE AGENCE_PDB OPEN;` |
 | C7 | **Verification** | (1) A `verify.sql` script compares row counts and a checksum (`ORA_HASH` aggregate) per table against a snapshot taken before the failure. (2) The marker rows inserted *after* the backup are **present** (proves a complete recovery through the archived logs). (3) `HEARTBEAT` in SERVICE_PDB has no gap. (4) `V$RECOVER_FILE` is empty and `V$DATAFILE` shows all files ONLINE. |
@@ -151,7 +152,8 @@ docs/
   PLAN.md                 this file
   decisions/              one short file per decision (ADR style)
   sujet/                  the professor's brief
-docker/compose.yaml       Oracle XE 21c (full image) + bind mounts
+compose.yaml              Oracle XE 21c (full image) + bind mounts
+.env.example              demo passwords / container name (copy to .env)
 scripts/
   sql/00_cdb/             create PDBs, tablespaces, ARCHIVELOG switch
   sql/10_agence/          schema, data generation, users/profiles, PL/SQL, tests
@@ -172,7 +174,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 
 | Phase | Content | Suggested owner |
 |---|---|---|
-| 0 | Docker compose, full XE image, check RMAN, SQL*Plus and shutdown behaviour, create the 2 PDBs | Rabii |
+| 0 | Docker compose, full XE image, check RMAN, SQL*Plus and shutdown behaviour, create the 2 PDBs **(done, branch `feat/docker-env`)** | Rabii |
 | 1 | AGENCE schema + data generation (≥1 000 rows) | Yahya |
 | 2 | Users / roles / profiles / quotas + test scripts | Rabii |
 | 3 | PL/SQL package, triggers, cursor, job + tests | Yahya |
