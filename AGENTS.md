@@ -34,9 +34,10 @@ This repo keeps its own history of **why** things were done, so a new session ca
 1. **`docs/decisions/NNNN-short-title.md`**: one file per decision (lightweight ADR). Use `docs/decisions/0000-template.md`. Write one whenever you choose between alternatives (tooling, naming, schema design, backup strategy, deviation from the plan), or when Rabii or Yahya decides something. Never rewrite an accepted decision; add a new one that supersedes it and set the old one's status to `Superseded by NNNN`.
 2. **`CHANGELOG.md`**: dated entries (newest first) of what changed in the repo, grouped by date. Add an entry in the same commit as the change.
 3. **`docs/PLAN.md`**: keep it current. When a `[GUESS]` is confirmed or refuted, update it and link the decision.
+4. **`docs/walkthroughs/{en,fr}/NN-*.md`**: every phase gets a walkthrough in **both English and French** (same content), so Rabii and Yahya can go through it together: what was built, file by file; how to run it from scratch; expected output; decisions and pitfalls; likely defence questions. Add it in the same branch as the phase.
 
 Before starting work: read `docs/PLAN.md`, the list in `docs/decisions/`, and the top of `CHANGELOG.md`.
-Before finishing work: update the changelog, add decisions if any were made, and update the plan if it changed.
+Before finishing work: update the changelog, add decisions if any were made, update the plan if it changed, and write or update the phase walkthrough (EN + FR).
 
 ## Git workflow (decision 0003)
 - Remote `origin` = `github.com/rabiibanine/oracledb-travelagency`, default branch `main`.
