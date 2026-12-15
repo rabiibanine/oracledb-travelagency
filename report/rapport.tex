@@ -44,6 +44,7 @@
 \usepackage{titlesec}
 \usepackage{tcolorbox}
 \usepackage{listings}
+\usepackage{graphicx}
 
 \titleformat{\section}{\titres\LARGE\color{principal}}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\titres\Large\color{principal}}{\thesubsection}{0.6em}{}
@@ -54,8 +55,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
-\fancyhead[L]{\small\color{gris}Mini-projet Oracle — Sujet 6 : Agence de voyages}
-\fancyhead[R]{\small\color{gris}Rabii \& Yahya}
+\fancyhead[L]{\small\color{gris}ENSA Berrechid — Mini-projet Oracle, Sujet 6}
+\fancyhead[R]{\small\color{gris}Rabii Banine \& Yahya Bachri}
 \fancyfoot[C]{\small\thepage}
 
 \lstset{
@@ -85,21 +86,47 @@
 % =============================================================================
 \begin{titlepage}
   \centering
-  \vspace*{2.5cm}
+  % Logos : Université Hassan 1er à gauche, ENSA Berrechid à droite
+  \begin{minipage}[c]{0.45\linewidth}
+    \raggedright\includegraphics[height=2.6cm]{img/logo-universite-hassan-1er.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.5\linewidth}
+    \raggedleft\includegraphics[height=1.75cm]{img/logo-ensa-berrechid.png}
+  \end{minipage}
+  \vspace{1.0cm}
+
+  {\titresmoyen\large Université Hassan 1\textsuperscript{er}\par}
+  \vspace{0.15cm}
+  {\large École Nationale des Sciences Appliquées de Berrechid\par}
+  \vspace{0.15cm}
+  {\color{gris} Filière : Génie Informatique\par}
+  \vspace{1.3cm}
   {\titresmoyen\large\color{gris} Module : Administration des bases de données\par}
-  \vspace{1.2cm}
+  \vspace{0.9cm}
   {\titres\fontsize{30}{36}\selectfont\color{principal} Agence de voyages\par}
   \vspace{0.4cm}
   {\titres\fontsize{18}{24}\selectfont Deux PDB, sauvegarde et restauration\\ d'une seule PDB sous Oracle 21c\par}
-  \vspace{1.2cm}
+  \vspace{1.0cm}
   {\color{accent}\rule{0.35\linewidth}{1.2pt}\par}
-  \vspace{1.2cm}
+  \vspace{0.8cm}
   {\large Mini-projet de fin de module — Sujet 6\par}
   \vfill
-  {\titresmoyen\Large Rabii \quad·\quad Yahya\par}
-  \vspace{0.6cm}
-  {\color{gris} Décembre 2026\par}
-  \vspace{1.5cm}
+  \begin{minipage}[t]{0.45\linewidth}
+    \raggedright
+    {\color{gris} Réalisé par\par}
+    \vspace{0.2cm}
+    {\titresmoyen\large Rabii Banine\par}
+    {\titresmoyen\large Yahya Bachri\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.45\linewidth}
+    \raggedleft
+    {\color{gris} Encadré par\par}
+    \vspace{0.2cm}
+    {\titresmoyen\large Pr. Imane Sahmi\par}
+  \end{minipage}
+  \vspace{1.4cm}
+
+  {\color{gris} Année universitaire 2026–2027\par}
 \end{titlepage}
 
 \tableofcontents

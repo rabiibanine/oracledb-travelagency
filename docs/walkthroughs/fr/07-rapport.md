@@ -43,6 +43,6 @@ Annexe : liste des scripts.
 
 ## 5. À adapter avant le rendu
 
-- Ajouter vos noms complets, groupe et nom de l'enseignant sur la page de titre si nécessaire (bloc `\begin{titlepage}`).
+- Page de titre : logos Université Hassan 1er / ENSA Berrechid (`report/img/`), Génie Informatique, Rabii Banine et Yahya Bachri, encadrés par Pr. Imane Sahmi, année universitaire 2026–2027 (bloc `\begin{titlepage}`).
 - Si vous relancez les scénarios et obtenez d'autres durées, mettre à jour les tableaux des sections 7, 8 et 9.
 - Si l'enseignant veut des captures d'écran, les listings peuvent être remplacés par des `\includegraphics`.
