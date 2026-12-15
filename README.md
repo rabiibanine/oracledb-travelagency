@@ -6,7 +6,9 @@ Oracle DBA end-of-module project, **Sujet 6: Agence de voyages** (Rabii & Yahya)
 - Plan: [`docs/PLAN.md`](docs/PLAN.md)
 - Decisions: [`docs/decisions/`](docs/decisions/)
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
-- Guides / walkthroughs : [français](docs/walkthroughs/fr/) · [English](docs/walkthroughs/en/)
+- Guides / walkthroughs : [français](docs/walkthroughs/fr/) · [English](docs/walkthroughs/en/) (commencer par le guide 08 : récapitulatif / start with walkthrough 08: summary)
+- Rapport : [`report/rapport.pdf`](report/rapport.pdf)
+- Soutenance : [`demo/DEMO.md`](demo/DEMO.md)
 
 ## Démarrage rapide
 
@@ -35,6 +37,9 @@ docker compose up -d                  # démarre Oracle 21c XE (premier démarra
 ./scripts/shell/06_charge_continue.sh 600 &            # charge continue sur SERVICE_PDB (autre terminal)
 ./scripts/shell/23_panne_pdb_agence.sh                 # perte des fichiers de AGENCE_PDB
 ./scripts/shell/24_restauration_pdb_manuelle.sh        # ou 25_restauration_pdb_rman.sh
+# Rapport et soutenance
+./report/build.sh                                      # report/rapport.pdf
+./demo/00_preparer_demo.sh && ./demo/01_demo.sh        # voir demo/DEMO.md
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`

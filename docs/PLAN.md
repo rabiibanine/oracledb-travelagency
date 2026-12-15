@@ -145,7 +145,7 @@ Verification = per-table row count + `ORA_HASH` fingerprint snapshot (`sql/90_ve
 
 ---
 
-## 5. Repository layout (planned)
+## 5. Repository layout
 
 ```
 AGENTS.md                 project brief for AI agents and humans
@@ -159,13 +159,13 @@ docs/
 compose.yaml              Oracle XE 21c (full image) + bind mounts
 .env.example              demo passwords / container name (copy to .env)
 scripts/
-  sql/00_cdb/             create PDBs, tablespaces, ARCHIVELOG switch
+  sql/00_cdb/             drop XEPDB1, create PDBs and tablespaces, architecture check
   sql/10_agence/          schema, data generation, users/profiles, PL/SQL, tests
   sql/20_service/         SERVICE_PDB schema + workload
-  sql/90_verify/          snapshot + verification queries
+  sql/90_verif/           snapshot + verification queries
   rman/                   RMAN command files (.rman)
   shell/                  backup/restore/failure scripts (bash, commented)
-report/                   the 10-15 page report (format to be decided)
+report/                   the report (LaTeX, rapport.tex -> rapport.pdf)
 demo/                     step-by-step defence script + timings
 oradata/, backups/        local only, gitignored
 ```
@@ -186,7 +186,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 | 4b | SERVICE_PDB schema + continuous workload **(done, branch `feat/service-pdb`)** | Rabii |
 | 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) **(done, branch `feat/archivelog-pdb`)** | Both (the core of the subject) |
 | 6 | Report **(done, branch `feat/rapport`: `report/rapport.tex`, 15 pages, outputs copied from real runs instead of screenshots)** | Both |
-| 7 | Demo script + rehearsal (target 12 min, with an RMAN fallback recording in case the live demo fails) | Both |
+| 7 | Demo script + rehearsal (target 12 min, with an RMAN fallback recording in case the live demo fails) **(script done, branch `feat/demo`: `demo/DEMO.md`; rehearsal left to Rabii and Yahya)** | Both |
 
 For the demo we recommend running the specific scenario live (C3 → C6, about 6 min) and showing the other parts through prepared outputs and screenshots.
 
