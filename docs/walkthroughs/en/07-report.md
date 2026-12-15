@@ -43,6 +43,6 @@ Appendix: list of scripts.
 
 ## 5. Things to adapt before handing in
 
-- Add your full names, group and teacher's name on the title page if required (`\begin{titlepage}` block).
+- Title page: Université Hassan 1er / ENSA Berrechid logos (`report/img/`), Génie Informatique, Rabii Banine and Yahya Bachri, supervised by Pr. Imane Sahmi, academic year 2026–2027 (`\begin{titlepage}` block).
 - If you re-run the scenarios and get different timings, update the tables in sections 7, 8 and 9.
 - If your teacher wants screenshots, the listings can be replaced by `\includegraphics`.

@@ -57,7 +57,6 @@ Voir [`demo/DEMO.md`](../../../demo/DEMO.md) : déroulé minuté, qui dit quoi, 
 ## 5. À faire par vous (non automatisable)
 
 - Lire ensemble les guides 00 → 07 (même contenu dans les deux langues).
-- Ajouter vos noms complets / groupe / enseignant sur la page de titre du rapport si nécessaire, puis `./report/build.sh`.
 - Répéter la démonstration deux fois, chronomètre en main.
 
 ## 6. Où trouver le « pourquoi »

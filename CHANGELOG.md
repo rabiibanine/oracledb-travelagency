@@ -2,6 +2,9 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch docs/rapport-page-titre)
+- Report title page: Université Hassan 1er and ENSA Berrechid logos (`report/img/`), Génie Informatique, full names, supervisor Pr. Imane Sahmi, academic year; page header with full names. PDF rebuilt.
+
 ## 2026-12-15 (branch feat/demo)
 - Phase 8: `demo/DEMO.md` (12 min outline), `demo/00_preparer_demo.sh`, `demo/01_demo.sh`, `demo/sql/01_demo_plsql.sql`, `demo/sortie_reference.txt` (recorded run, fallback).
 - Decision 0017; PLAN.md updated to the final layout; final summary walkthrough 08 (EN + FR); README quick start.

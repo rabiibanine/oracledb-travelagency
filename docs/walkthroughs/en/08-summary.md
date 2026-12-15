@@ -57,7 +57,6 @@ See [`demo/DEMO.md`](../../../demo/DEMO.md): timed outline, who says what, and w
 ## 5. To do by you (not automatable)
 
 - Read the walkthroughs 00 → 07 together (same content in both languages).
-- Add your full names / group / teacher on the report's title page if required, then `./report/build.sh`.
 - Rehearse the demo twice with a timer.
 
 ## 6. Where to find the "why"
