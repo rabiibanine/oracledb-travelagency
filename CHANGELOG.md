@@ -2,6 +2,12 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/service-pdb)
+- Phase 4: `scripts/sql/20_service/` (Comptabilité schema: SERVICE_APP, COMPTA_USER, COMPTES, ECRITURES, HEARTBEAT; one workload iteration; continuity check with LAG).
+- Shell: `06_charge_continue.sh` (one iteration per second), `07_verifier_continuite.sh`, `08_creer_service.sh`. `.env.example`: `COMPTA_PASSWORD`.
+- Tested: 8 s of workload, 7 heartbeats, max gap 1.2 s → OK.
+- Decision 0013; PLAN.md section 3.2; walkthrough 04 (EN + FR).
+
 ## 2026-12-15 (branch feat/agence-plsql)
 - Phase 3: `20_creer_package.sql` (PKG_AGENCE + table RAPPORTS_MENSUELS), `21_creer_triggers.sql` (4 triggers), `22_creer_job.sql` (daily scheduler job), `23_tester_plsql.sql` (19 tests as AGENCE_DEV, rolled back).
 - `scripts/shell/05_creer_plsql.sh`; `env.sh`: new `sql_utilisateur` helper, `attendre_base` now starts the container if it is stopped (it used to wait forever after a reboot).
