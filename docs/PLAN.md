@@ -109,12 +109,16 @@ Package `AGENCE_APP.PKG_AGENCE`:
 
 The order matters because some steps need NOARCHIVELOG and others need ARCHIVELOG.
 
-### Phase A: NOARCHIVELOG (XE starts in this mode)
-| # | Scenario | How |
-|---|---|---|
-| A1 | **Manual cold backup** | `SHUTDOWN IMMEDIATE` → copy every data file, control file, redo log, plus spfile and password file → `STARTUP`. Shell script driven by a query on `V$DATAFILE`, `V$CONTROLFILE`, `V$LOGFILE`. |
-| A2 | **RMAN cold backup** | `SHUTDOWN IMMEDIATE; STARTUP MOUNT;` → `BACKUP DATABASE;` (consistent backup) + control file autobackup. |
-| A3 | **NOARCHIVELOG restore** | Insert marker rows *after* the backup, then simulate the loss of data files. Restore manually from A1 (copy everything back, open), then again with RMAN from A2 (`RESTORE DATABASE; RECOVER DATABASE NOREDO; ALTER DATABASE OPEN RESETLOGS;`). **Verification:** row counts match the backup, and the marker rows are **lost**, as expected in NOARCHIVELOG mode (this is the key thing to explain in the report). |
+### Phase A: NOARCHIVELOG **[VERIFIED, branch `feat/sauvegardes-froid`]**
+| # | Scenario | Script | Result |
+|---|---|---|---|
+| A1 | **Manual cold backup** | `10_sauvegarde_froid_manuelle.sh`: reference snapshot, file list from `V$DATAFILE/V$CONTROLFILE/V$LOGFILE` + SPFILE + password file, `SHUTDOWN IMMEDIATE`, `tar -czP` (21 files), `STARTUP` | 513 MB, ~1.5 min |
+| A2 | **RMAN cold backup** | `11_sauvegarde_froid_rman.sh` → `rman/10_sauvegarde_froid.rman`: `SHUTDOWN IMMEDIATE`, `STARTUP MOUNT`, `BACKUP AS COMPRESSED BACKUPSET DATABASE`, control file + SPFILE to fixed file names, `OPEN` | 552 MB, ~1.7 min |
+| A3 | **Failure** | `12_panne_noarchivelog.sh`: marker row after the backup, `SHUTDOWN ABORT`, delete AGENCE_PDB data files, `STARTUP` → `ORA-01157`; **the whole CDB stays MOUNTED** (instance recovery needs every file) | — |
+| A4 | **Manual NOARCHIVELOG restore** | `13_restauration_noarchivelog_manuelle.sh`: `SHUTDOWN ABORT`, untar every file, `STARTUP` | data identical to the backup snapshot, marker **lost** (expected) |
+| A5 | **RMAN NOARCHIVELOG restore** | `14_restauration_noarchivelog_rman.sh` → `rman/11_restauration_noarchivelog.rman`: `RESTORE CONTROLFILE FROM`, `MOUNT`, `RESTORE DATABASE`, `RECOVER DATABASE NOREDO`, `OPEN RESETLOGS` | data identical, marker **lost** (expected), ~1.3 min |
+
+Verification = per-table row count + `ORA_HASH` fingerprint snapshot (`sql/90_verif/00_etat_donnees.sql`), compared with `diff`, plus a marker client inserted after the backup (decision 0014).
 
 ### Phase B: switch to ARCHIVELOG
 `SHUTDOWN IMMEDIATE; STARTUP MOUNT; ALTER DATABASE ARCHIVELOG; ALTER DATABASE OPEN;` plus an archive destination in `./backups/arch` and `ARCHIVE LOG LIST` as proof.
@@ -178,7 +182,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 | 1 | AGENCE schema + data generation (≥1 000 rows) **(done, branch `feat/agence-schema`)** | Yahya |
 | 2 | Users / roles / profiles / quotas + test scripts **(done, branch `feat/agence-users`)** | Rabii |
 | 3 | PL/SQL package, triggers, cursor, job + tests **(done, branch `feat/agence-plsql`)** | Yahya |
-| 4 | Phase A (cold backups, NOARCHIVELOG restore) | Rabii |
+| 4 | Phase A (cold backups, NOARCHIVELOG restore) **(done, branch `feat/sauvegardes-froid`)** | Rabii |
 | 4b | SERVICE_PDB schema + continuous workload **(done, branch `feat/service-pdb`)** | Rabii |
 | 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) | Both (the core of the subject) |
 | 6 | Report (screenshots/outputs collected during phases 4-5) | Both |

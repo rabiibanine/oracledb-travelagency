@@ -2,6 +2,12 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/sauvegardes-froid)
+- Phase 5 (NOARCHIVELOG): `10_sauvegarde_froid_manuelle.sh`, `11_sauvegarde_froid_rman.sh` + `rman/10_sauvegarde_froid.rman`, `12_panne_noarchivelog.sh`, `13_restauration_noarchivelog_manuelle.sh`, `14_restauration_noarchivelog_rman.sh` + `rman/11_restauration_noarchivelog.rman`.
+- Verification tools: `sql/90_verif/00_etat_donnees.sql` (row count + ORA_HASH fingerprint per table), `01_lister_fichiers.sql`; `env.sh` helpers `sysdba_sql`, `rman_script`, `etat_donnees`, `comparer_etats`, `etat_pdbs`, `inserer_marqueur`, `compter_marqueurs`.
+- Tested end to end: both restores give data identical to the backup snapshot, marker lost as expected.
+- Decision 0014; PLAN.md phase A; walkthrough 05 (EN + FR).
+
 ## 2026-12-15 (branch feat/service-pdb)
 - Phase 4: `scripts/sql/20_service/` (Comptabilité schema: SERVICE_APP, COMPTA_USER, COMPTES, ECRITURES, HEARTBEAT; one workload iteration; continuity check with LAG).
 - Shell: `06_charge_continue.sh` (one iteration per second), `07_verifier_continuite.sh`, `08_creer_service.sh`. `.env.example`: `COMPTA_PASSWORD`.

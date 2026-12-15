@@ -35,6 +35,65 @@ sql_utilisateur() {
     | docker exec -i "$CONTAINER" sqlplus -S -L /nolog
 }
 
+# sysdba_sql "ORDRES SQL" : exécute des ordres SQL (texte) en SYSDBA dans le conteneur.
+sysdba_sql() {
+  printf '%s\nEXIT\n' "$1" | docker exec -i "$CONTAINER" sqlplus -S -L / as sysdba
+}
+
+# rman_script FICHIER : exécute un fichier de commandes RMAN (scripts/rman/...)
+# connecté à la CDB (target /). La sortie est aussi enregistrée dans backups/logs/.
+rman_script() {
+  local fichier="$1" journal
+  journal="$BACKUPS_CT/logs/$(basename "$fichier" .rman)_$(date +%Y%m%d_%H%M%S).log"
+  docker exec "$CONTAINER" mkdir -p "$BACKUPS_CT/logs"
+  docker exec -i "$CONTAINER" rman target / cmdfile="$SCRIPTS_CT/$fichier" log="$journal" >/dev/null
+  local code=$?
+  docker exec "$CONTAINER" cat "$journal"
+  return $code
+}
+
+# etat_donnees FICHIER_HOTE PDB PROPRIETAIRE : photographie des données d'un schéma
+# (nombre de lignes + empreinte par table), écrite dans FICHIER_HOTE.
+etat_donnees() {
+  docker exec -i "$CONTAINER" sqlplus -S -L / as sysdba \
+    @"$SCRIPTS_CT/sql/90_verif/00_etat_donnees.sql" "$2" "$3" | grep '|' > "$1"
+}
+
+# comparer_etats REFERENCE ACTUEL : affiche les différences entre deux photographies.
+comparer_etats() {
+  if diff -q "$1" "$2" >/dev/null; then
+    echo ">> Données identiques à la référence ($(wc -l < "$1") tables comparées)."
+  else
+    echo ">> DIFFÉRENCES avec la référence :"; diff "$1" "$2" | sed 's/^/   /'
+    return 1
+  fi
+}
+
+# etat_pdbs : affiche l'état des PDB (sans attendre qu'elles soient ouvertes)
+etat_pdbs() {
+  sysdba_sql "SET HEADING OFF FEEDBACK OFF
+SELECT RPAD(name, 12) || ' ' || open_mode FROM v\$pdbs ORDER BY con_id;" | grep -v '^$'
+}
+
+# inserer_marqueur : insère dans AGENCE_APP.CLIENTS un client "MARQUEUR" horodaté.
+# Inséré APRÈS une sauvegarde, il permet de savoir si la restauration a pu
+# rejouer les modifications postérieures (ARCHIVELOG) ou non (NOARCHIVELOG).
+inserer_marqueur() {
+  sysdba_sql "ALTER SESSION SET CONTAINER = AGENCE_PDB;
+INSERT INTO agence_app.clients (nom, prenom, email)
+VALUES ('MARQUEUR', TO_CHAR(SYSTIMESTAMP, 'HH24:MI:SS'),
+        'marqueur.' || TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISSFF3') || '@test.ma');
+COMMIT;" >/dev/null
+  echo ">> Marqueur inséré dans AGENCE_APP.CLIENTS ($(compter_marqueurs) marqueur(s) au total)"
+}
+
+# compter_marqueurs : nombre de clients MARQUEUR dans AGENCE_PDB
+compter_marqueurs() {
+  sysdba_sql "SET HEADING OFF FEEDBACK OFF
+ALTER SESSION SET CONTAINER = AGENCE_PDB;
+SELECT COUNT(*) FROM agence_app.clients WHERE nom = 'MARQUEUR';" | grep -o '[0-9]\+' | tail -1
+}
+
 # attendre_base : attend que la CDB et toutes les PDB soient ouvertes en READ WRITE.
 # L'image complète gvenzl/oracle-xe:21 n'a pas de HEALTHCHECK Docker, et la CDB
 # est ouverte quelques secondes avant les PDB : on interroge donc V$DATABASE et
