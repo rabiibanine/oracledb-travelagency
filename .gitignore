@@ -8,3 +8,9 @@ backups/
 *.bkp
 # Local env / secrets
 .env
+
+# Fichiers intermédiaires LaTeX (le PDF du rapport, lui, est versionné)
+report/*.aux
+report/*.toc
+report/*.out
+report/*.synctex.gz

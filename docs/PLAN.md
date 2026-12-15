@@ -185,7 +185,7 @@ Every script starts with a header comment (purpose, how to run it, expected resu
 | 4 | Phase A (cold backups, NOARCHIVELOG restore) **(done, branch `feat/sauvegardes-froid`)** | Rabii |
 | 4b | SERVICE_PDB schema + continuous workload **(done, branch `feat/service-pdb`)** | Rabii |
 | 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) **(done, branch `feat/archivelog-pdb`)** | Both (the core of the subject) |
-| 6 | Report (screenshots/outputs collected during phases 4-5) | Both |
+| 6 | Report **(done, branch `feat/rapport`: `report/rapport.tex`, 15 pages, outputs copied from real runs instead of screenshots)** | Both |
 | 7 | Demo script + rehearsal (target 12 min, with an RMAN fallback recording in case the live demo fails) | Both |
 
 For the demo we recommend running the specific scenario live (C3 → C6, about 6 min) and showing the other parts through prepared outputs and screenshots.
