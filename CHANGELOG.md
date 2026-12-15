@@ -2,6 +2,12 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/agence-schema)
+- Phase 1: `scripts/sql/10_agence/` with `00_creer_proprietaire.sql` (schema-only owner AGENCE_APP), `01_creer_tables.sql` (6 tables, constraints, indexes, comments), `02_generer_donnees.sql` (seeded generator: 50 destinations, 1 000 clients, 300 trips, 3 000 bookings, 3 365 payments), `03_verifier_donnees.sql` (counts + 5 consistency checks).
+- `scripts/shell/02_creer_schema_agence.sh` runs the four scripts.
+- Tested: all checks OK, re-run gives identical data, accents stored correctly (AL32UTF8).
+- Decisions 0008 (schema-only owner) and 0009 (seeded generator); PLAN.md section 3.1 updated; walkthrough 01 (EN + FR).
+
 ## 2026-12-15 (branch docs/walkthroughs)
 - Walkthrough 00 (project setup + environment) in English and French, in `docs/walkthroughs/`.
 - AGENTS.md: every phase now needs an EN + FR walkthrough (decision 0007).
