@@ -7,4 +7,4 @@
 # =============================================================================
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-sql_sysdba sql/20_service/02_verifier_continuite.sql "${1:-15}"
+sql_sysdba sql/20_service/02_verifier_continuite.sql "$(( ${1:-15} * 60 ))"

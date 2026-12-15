@@ -19,6 +19,9 @@ source "$(dirname "$0")/env.sh"
 DUREE="${1:-900}"
 FIN=$(( $(date +%s) + DUREE ))
 echo ">> Charge continue sur SERVICE_PDB pendant ${DUREE}s (Ctrl+C pour arrêter)"
+# Heure de début, utilisée par 26_verifier_restauration_pdb.sh pour analyser
+# uniquement les battements de cette exécution
+date +%s > "$BACKUPS_HOST/charge_debut.txt"
 while (( $(date +%s) < FIN )); do
   sortie="$(sql_utilisateur compta_user "${COMPTA_PASSWORD:?}" service_pdb sql/20_service/01_iteration_charge.sql 2>&1)"
   if grep -q "SERVICE_PDB OK" <<<"$sortie"; then

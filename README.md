@@ -28,6 +28,13 @@ docker compose up -d                  # démarre Oracle 21c XE (premier démarra
 ./scripts/shell/11_sauvegarde_froid_rman.sh            # RMAN en MOUNT
 ./scripts/shell/12_panne_noarchivelog.sh               # perte des fichiers de AGENCE_PDB
 ./scripts/shell/13_restauration_noarchivelog_manuelle.sh   # ou 14_restauration_noarchivelog_rman.sh
+# Phase 6 : ARCHIVELOG et scénario du sujet 6
+./scripts/shell/20_passer_archivelog.sh
+./scripts/shell/21_sauvegarde_chaud_manuelle.sh        # BEGIN/END BACKUP sur AGENCE_PDB
+./scripts/shell/22_sauvegarde_chaud_rman.sh            # BACKUP PLUGGABLE DATABASE ... PLUS ARCHIVELOG
+./scripts/shell/06_charge_continue.sh 600 &            # charge continue sur SERVICE_PDB (autre terminal)
+./scripts/shell/23_panne_pdb_agence.sh                 # perte des fichiers de AGENCE_PDB
+./scripts/shell/24_restauration_pdb_manuelle.sh        # ou 25_restauration_pdb_rman.sh
 ```
 
 Console SQL*Plus en SYSDBA : `docker exec -it oracle-agence sqlplus / as sysdba`

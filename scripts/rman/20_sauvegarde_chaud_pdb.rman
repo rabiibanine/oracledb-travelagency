@@ -1,0 +1,16 @@
+# =============================================================================
+# 20_sauvegarde_chaud_pdb.rman : sauvegarde À CHAUD de AGENCE_PDB avec RMAN.
+#
+# La base reste ouverte. RMAN gère lui-même la cohérence (pas de BEGIN
+# BACKUP nécessaire). PLUS ARCHIVELOG archive le journal courant et
+# sauvegarde aussi les archives, pour que la sauvegarde soit autonome.
+# Usage : via scripts/shell/22_sauvegarde_chaud_rman.sh
+# =============================================================================
+CONFIGURE CONTROLFILE AUTOBACKUP ON;
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman/autobackup/%F';
+
+BACKUP AS COMPRESSED BACKUPSET
+  PLUGGABLE DATABASE agence_pdb FORMAT '/backups/rman/chaud/agence_%U' TAG 'CHAUD_AGENCE'
+  PLUS ARCHIVELOG FORMAT '/backups/rman/chaud/arch_%U' TAG 'CHAUD_ARCH';
+
+LIST BACKUP OF PLUGGABLE DATABASE agence_pdb SUMMARY;

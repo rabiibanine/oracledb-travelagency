@@ -1,12 +1,12 @@
 -- =============================================================================
 -- 02_verifier_continuite.sql : prouve que SERVICE_PDB n'a jamais été interrompue.
 --
--- Analyse la table HEARTBEAT sur les &1 dernières minutes : nombre de
+-- Analyse la table HEARTBEAT sur les &1 dernières secondes : nombre de
 -- battements, premier/dernier, et plus grand écart entre deux battements
 -- consécutifs (fonction analytique LAG). Un écart maximal de quelques
 -- secondes = aucune interruption pendant la panne de AGENCE_PDB.
 --
--- Usage : sqlplus / as sysdba @02_verifier_continuite.sql <minutes>
+-- Usage : sqlplus / as sysdba @02_verifier_continuite.sql <secondes>
 -- =============================================================================
 SET LINESIZE 160 PAGESIZE 50 VERIFY OFF FEEDBACK OFF
 ALTER SESSION SET CONTAINER = SERVICE_PDB;
@@ -20,7 +20,7 @@ WITH b AS (
   SELECT horodatage,
          horodatage - LAG(horodatage) OVER (ORDER BY horodatage) AS ecart
   FROM   service_app.heartbeat
-  WHERE  horodatage > SYSTIMESTAMP - NUMTODSINTERVAL(&1, 'MINUTE')
+  WHERE  horodatage > SYSTIMESTAMP - NUMTODSINTERVAL(&1, 'SECOND')
 )
 SELECT COUNT(*)                                       AS battements,
        TO_CHAR(MIN(horodatage), 'DD/MM HH24:MI:SS')   AS premier,

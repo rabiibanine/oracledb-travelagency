@@ -2,6 +2,12 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/archivelog-pdb)
+- Phase 6 (ARCHIVELOG, Sujet 6 scenario): `20_passer_archivelog.sh`, `21_sauvegarde_chaud_manuelle.sh`, `22_sauvegarde_chaud_rman.sh` + `rman/20_sauvegarde_chaud_pdb.rman`, `23_panne_pdb_agence.sh`, `24_restauration_pdb_manuelle.sh`, `25_restauration_pdb_rman.sh` + `rman/21_restauration_pdb.rman`, `26_verifier_restauration_pdb.sh`, `sql/90_verif/02_fichiers_pdb.sql`.
+- Continuity check: window in seconds, measured from the start of the current workload run (`backups/charge_debut.txt`).
+- Tested with the workload running: both PDB-only restores give data identical to the pre-failure snapshot, markers kept, SERVICE_PDB max gap 1.3 s.
+- Decision 0015; PLAN.md phases B and C; walkthrough 06 (EN + FR).
+
 ## 2026-12-15 (branch feat/sauvegardes-froid)
 - Phase 5 (NOARCHIVELOG): `10_sauvegarde_froid_manuelle.sh`, `11_sauvegarde_froid_rman.sh` + `rman/10_sauvegarde_froid.rman`, `12_panne_noarchivelog.sh`, `13_restauration_noarchivelog_manuelle.sh`, `14_restauration_noarchivelog_rman.sh` + `rman/11_restauration_noarchivelog.rman`.
 - Verification tools: `sql/90_verif/00_etat_donnees.sql` (row count + ORA_HASH fingerprint per table), `01_lister_fichiers.sql`; `env.sh` helpers `sysdba_sql`, `rman_script`, `etat_donnees`, `comparer_etats`, `etat_pdbs`, `inserer_marqueur`, `compter_marqueurs`.
