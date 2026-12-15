@@ -2,6 +2,13 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-15 (branch feat/agence-users)
+- Phase 2: `scripts/sql/10_agence/10_creer_profils.sql` (PROF_ADMIN/DEV/LECTURE), `11_creer_roles.sql` (nested roles + object grants), `12_creer_utilisateurs.sql` (AGENCE_ADMIN/DEV/LECTEUR with quotas).
+- `scripts/shell/03_creer_utilisateurs.sh` and `04_tester_securite.sh` (17 automated tests, all passing).
+- `.env.example`: account passwords; `00_preparer_hote.sh` now adds new `.env.example` keys to an existing `.env`.
+- Fix in all SQL scripts: `SET SERVEROUTPUT ON` again after `ALTER SESSION SET CONTAINER` (the DBMS_OUTPUT messages were silently lost).
+- Decisions 0010 and 0011 (agent merges its own PRs for the remaining phases); PLAN.md section 3.3 updated; walkthrough 02 (EN + FR).
+
 ## 2026-12-15 (branch feat/agence-schema)
 - Phase 1: `scripts/sql/10_agence/` with `00_creer_proprietaire.sql` (schema-only owner AGENCE_APP), `01_creer_tables.sql` (6 tables, constraints, indexes, comments), `02_generer_donnees.sql` (seeded generator: 50 destinations, 1 000 clients, 300 trips, 3 000 bookings, 3 365 payments), `03_verifier_donnees.sql` (counts + 5 consistency checks).
 - `scripts/shell/02_creer_schema_agence.sh` runs the four scripts.

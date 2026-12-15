@@ -18,6 +18,7 @@ SET SERVEROUTPUT ON SIZE UNLIMITED
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
+SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
 ALTER SESSION SET CURRENT_SCHEMA = AGENCE_APP;
 
 -- Les triggers métier (phase 3) interdisent par exemple de réserver un voyage

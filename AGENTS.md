@@ -44,3 +44,4 @@ Before finishing work: update the changelog, add decisions if any were made, upd
 - **Never commit to `main` directly.** Work on a feature branch (`feat/...`, `fix/...`, `docs/...`, `chore/...`).
 - When a branch's work is done, **show Rabii the changes first and wait for Rabii's OK**. Only after the OK: commit, push the branch, open a PR into `main`.
 - Rabii merges the PR on GitHub, then pulls `main` locally. Start the next branch from the updated `main`.
+- **Exception (decision 0011):** for phases 2 to 8, Rabii asked the agent to merge its own PRs with `gh` once tests pass, and to keep going without waiting. Still one branch + PR per phase, never a direct push to `main`.

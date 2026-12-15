@@ -14,6 +14,7 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE
 -- Bloc réutilisé pour chaque PDB : crée le tablespace s'il n'existe pas.
 -- Taille initiale modeste + AUTOEXTEND plafonné : l'espace disque est limité.
 ALTER SESSION SET CONTAINER = AGENCE_PDB;
+SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
 DECLARE v_nb NUMBER;
 BEGIN
   SELECT COUNT(*) INTO v_nb FROM dba_tablespaces WHERE tablespace_name = 'TS_AGENCE';
@@ -28,6 +29,7 @@ END;
 /
 
 ALTER SESSION SET CONTAINER = SERVICE_PDB;
+SET SERVEROUTPUT ON SIZE UNLIMITED  -- à réactiver après un changement de conteneur
 DECLARE v_nb NUMBER;
 BEGIN
   SELECT COUNT(*) INTO v_nb FROM dba_tablespaces WHERE tablespace_name = 'TS_SERVICE';
