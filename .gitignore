@@ -1,0 +1,10 @@
+# Oracle data files and backups live on the host, never in git
+oradata/
+backups/
+*.dbf
+*.ctl
+*.log
+*.arc
+*.bkp
+# Local env / secrets
+.env
