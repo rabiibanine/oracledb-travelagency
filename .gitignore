@@ -12,3 +12,7 @@ report/*.toc
 report/*.out
 report/*.log
 report/*.synctex.gz
+
+# Dépendances Node de la présentation
+presentation/node_modules/
+presentation/package*.json

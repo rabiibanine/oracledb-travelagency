@@ -5,7 +5,7 @@ Oracle 21c XE dans Docker : une CDB avec deux PDB (`AGENCE_PDB`, `SERVICE_PDB`),
 
 - **Guide pas à pas (à lire en premier)** : [français](docs/walkthroughs/fr/guide.md) · [English](docs/walkthroughs/en/guide.md)
 - Rapport : [`report/rapport.pdf`](report/rapport.pdf) (sources `report/rapport.tex`, compilation `./report/build.sh`)
-- Soutenance : [`docs/soutenance.md`](docs/soutenance.md) · sortie attendue de chaque script : [`docs/sortie_reference.txt`](docs/sortie_reference.txt)
+- Soutenance : diapositives [`presentation/soutenance.pptx`](presentation/soutenance.pptx) · fiche [`docs/soutenance.md`](docs/soutenance.md) · sortie attendue de chaque script : [`docs/sortie_reference.txt`](docs/sortie_reference.txt)
 - Plan : [`docs/PLAN.md`](docs/PLAN.md) · décisions : [`docs/decisions/`](docs/decisions/) · historique : [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Démarrage rapide

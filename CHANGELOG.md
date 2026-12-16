@@ -2,6 +2,10 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-16 (branch claude/awesome-keller-8ntria, presentation)
+- `presentation/soutenance.pptx`: defence deck in French, 17 slides (13 main + 4 appendix), speaker notes with speaker and timing on each slide; built by `presentation/build.js` (pptxgenjs), terminal screenshots rendered by `presentation/captures.py` from the recorded run.
+- `docs/soutenance.md` follows the slides (timing per slide, demo table, plan B on the appendix slides). Decision 0019. README and PLAN updated.
+
 ## 2026-12-16 (branch claude/awesome-keller-8ntria)
 - **Simplification (decision 0018):** the 45-file layered structure (`scripts/shell` wrappers + `env.sh` helpers, `scripts/sql/*` sub-folders, `scripts/rman`, `demo/`, `.env`) is replaced by **22 flat, numbered scripts** in `scripts/` that show the real Oracle commands and run inside the container (`sqlplus / as sysdba @/scripts/…`, `rman target / @/scripts/…`, `/scripts/….sh`).
 - Smaller schema: 5 tables, 3 220 generated rows (PAIEMENTS and RAPPORTS_MENSUELS removed); PL/SQL kept to what the brief asks for (function, procedures, explicit cursor, cursor FOR loop, 3 triggers, scheduler job); SERVICE_PDB reduced to one account and one table; verification by counts + `MARQUEUR` rows (`11_verifier.sql`) instead of ORA_HASH snapshots.

@@ -1,7 +1,7 @@
 # Project plan: Oracle DBA end-of-module project, Sujet 6 "Agence de voyages"
 
 Status: **all phases done and tested from scratch (2026-12-16); simplified in decision 0018.** Deadline: **2026-12-17** (report + defence).
-Step-by-step explanation of everything: `docs/walkthroughs/{fr,en}/guide.md`. Recorded full run: `docs/sortie_reference.txt`. Defence run sheet: `docs/soutenance.md`.
+Step-by-step explanation of everything: `docs/walkthroughs/{fr,en}/guide.md`. Recorded full run: `docs/sortie_reference.txt`. Defence run sheet: `docs/soutenance.md`. Slides: `presentation/soutenance.pptx` (decision 0019).
 
 ---
 
@@ -99,6 +99,7 @@ docs/
   sortie_reference.txt    recorded output of a full run
   sujet/                  the professor's brief
 report/                   rapport.tex → rapport.pdf (build.sh), fonts, logos
+presentation/             soutenance.pptx (defence slides), build.js + captures.py to regenerate it
 ```
 
 ---
@@ -106,7 +107,8 @@ report/                   rapport.tex → rapport.pdf (build.sh), fonts, logos
 ## 6. History and split
 - 2026-12-15: phases 0–8 built on feature branches (decisions 0001–0017), in a layered structure (shell wrappers + helper library + sub-folders).
 - 2026-12-16: **simplified** to one flat folder of 22 scripts that show the real Oracle commands, plus one step-by-step guide per language (decision 0018). Re-tested from an empty database.
-- Remaining for Rabii and Yahya: read the guide together, rehearse the defence with `docs/soutenance.md`.
+- 2026-12-16: defence slides in PowerPoint with the agreed split (decision 0019).
+- Remaining for Rabii and Yahya: read the guide together, rehearse the defence with the slides and `docs/soutenance.md`.
 
 ## 7. Answers from Rabii (2026-12-15)
 1. Report, script comments and outputs in **French**.
