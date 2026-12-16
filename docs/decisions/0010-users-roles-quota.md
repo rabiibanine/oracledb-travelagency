@@ -1,7 +1,7 @@
 # 0010: Nested roles, profile choices, 20 MB developer quota
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Accepted — partly superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Decision

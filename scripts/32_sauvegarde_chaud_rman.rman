@@ -1,0 +1,19 @@
+# =============================================================================
+# 32_sauvegarde_chaud_rman.rman : sauvegarde À CHAUD de AGENCE_PDB avec RMAN.
+#
+# La base reste ouverte. RMAN lit les blocs lui-même et sait gérer la
+# cohérence : pas besoin de BEGIN BACKUP.
+# PLUS ARCHIVELOG : archive le redo courant et sauvegarde aussi les archives.
+#
+# Prérequis : base en ARCHIVELOG (script 30).
+# Lancer    : docker exec -it oracle-agence rman target / @/scripts/32_sauvegarde_chaud_rman.rman
+# Résultat  : pièces RMAN dans /backups/rman_chaud/ (~90 Mo).
+# =============================================================================
+HOST 'mkdir -p /backups/rman_chaud';
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_chaud/autobackup_%F';
+
+BACKUP AS COMPRESSED BACKUPSET
+  PLUGGABLE DATABASE agence_pdb FORMAT '/backups/rman_chaud/agence_%U'
+  PLUS ARCHIVELOG FORMAT '/backups/rman_chaud/arch_%U';
+
+LIST BACKUP OF PLUGGABLE DATABASE agence_pdb SUMMARY;

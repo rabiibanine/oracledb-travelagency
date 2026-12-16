@@ -1,7 +1,7 @@
 # 0006: compose.yaml at repo root; all file operations via docker exec
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Context

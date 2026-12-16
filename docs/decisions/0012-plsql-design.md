@@ -1,7 +1,7 @@
 # 0012: Business rules enforced by triggers, package for the workflow
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Decision

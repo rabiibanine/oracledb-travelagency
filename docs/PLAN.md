@@ -1,7 +1,7 @@
 # Project plan: Oracle DBA end-of-module project, Sujet 6 "Agence de voyages"
 
-Status: **draft, waiting for review by Rabii and Yahya** (2026-12-15).
-Items marked **[GUESS]** are assumptions not yet confirmed; items marked **[VERIFIED]** were checked on Rabii's machine.
+Status: **all phases done and tested from scratch (2026-12-16); simplified in decision 0018.** Deadline: **2026-12-17** (report + defence).
+Step-by-step explanation of everything: `docs/walkthroughs/{fr,en}/guide.md`. Recorded full run: `docs/sortie_reference.txt`. Defence run sheet: `docs/soutenance.md`.
 
 ---
 
@@ -16,186 +16,103 @@ Items marked **[GUESS]** are assumptions not yet confirmed; items marked **[VERI
 6. A presentation of the approach used to solve the failure and the steps followed.
 
 ### Specific to Sujet 6 (travel agency)
-- Two PDBs: one for the agency (bookings, clients), one for another service.
-- Run **continuous queries on the second PDB**, then simulate the failure: **the agency PDB files are lost while the second PDB stays active**.
-- Restore **only the damaged PDB**: first **manually** (copying the PDB files), then with **RMAN** (`BACKUP / RESTORE / RECOVER PLUGGABLE DATABASE`).
+- Two PDBs: one for the agency, one for another service (we chose **Comptabilité**).
+- **Continuous queries on the second PDB**, then the failure: **the agency PDB files are lost while the second PDB stays active**.
+- Restore **only the damaged PDB**: first **manually**, then with **RMAN** (`BACKUP / RESTORE / RECOVER PLUGGABLE DATABASE`).
 
 ### Deliverables
-- **Report**, 10 to 15 pages: context, architecture, procedures, results, difficulties.
-- **Commented scripts**: SQL, RMAN, shell.
-- **Oral defence**, 10 to 15 minutes, with a live demo.
+- **Report**, 10 to 15 pages (`report/rapport.pdf`). **Commented scripts** (SQL, RMAN, shell, in `scripts/`). **Defence**, 10 to 15 min with a live demo.
 
 ---
 
-## 2. Environment
+## 2. Environment (decisions 0001, 0005, 0018)
 
 | Item | Value |
 |---|---|
-| Host OS | Arch Linux, 8 CPUs, ~5 GB RAM, ~9.8 GB free disk **[VERIFIED]** |
-| Oracle | Oracle Database **21c XE** in Docker (`gvenzl/oracle-xe`) **[VERIFIED: Docker installed]** |
-| Image | **`gvenzl/oracle-xe:21` (full)**, not `21-slim`. The slim image already on the machine has **no `rman` binary** **[VERIFIED]**, so it cannot be used for this project. |
-| CDB | `XE` (the XE default) |
-| PDBs | `AGENCE_PDB` (travel agency) and `SERVICE_PDB` (second service, see 3.2). XE allows up to 3 user PDBs, so this fits. The default `XEPDB1` is **dropped** to save ~650 MB **[VERIFIED, decision 0005]**. |
-| Data files | Bind-mounted to `./oradata`. The files belong to the container's `oracle` user (uid 54321) and are not readable by the host user, so every copy/delete is done through `docker exec` **[VERIFIED, decision 0006]**. |
-| Backups | Bind mount `./backups/{froid,chaud,rman,arch}` → `/backups` in the container, ignored by git. |
-| Startup | `compose.yaml` at the repo root + `.env` (from `.env.example`), so Rabii and Yahya get the exact same setup **[VERIFIED, decision 0006]**. |
-
-**Constraints to watch**
-- XE 21c limits: 2 GB RAM for the instance, 12 GB of user data, 3 PDBs. Our data volume is small, so this is fine.
-- **Disk is tight.** After phase 0 (full image 4.5 GB on disk, `21-slim` removed with Rabii's OK, `XEPDB1` dropped) the database is ~3.5 GB and the host has ~4 GB free. An uncompressed full copy of the CDB would not fit next to RMAN backups, so **cold/hot manual copies will be compressed (`tar` + `gzip`) and RMAN will use `AS COMPRESSED BACKUPSET`**; old backups are deleted between phases. **[GUESS]** Data files are mostly empty, so compression should bring a full copy under ~1 GB.
-- **[VERIFIED]** `SHUTDOWN IMMEDIATE` from SQL*Plus keeps the container running, and `STARTUP MOUNT` / `ALTER DATABASE OPEN` work, so cold backups and RMAN mount-mode operations happen inside the running container. Both PDBs reopen automatically (`SAVE STATE`).
-- **[VERIFIED]** The full image has no Docker `HEALTHCHECK`; `scripts/shell/env.sh` waits by querying `V$DATABASE` / `V$PDBS` instead.
-- **[CONFIRMED]** Yahya uses Linux + Docker. If Yahya uses a VM or a native install, scripts must avoid hard-coded container paths (we will use variables in the shell scripts).
+| Oracle | **21c XE** in Docker, image **`gvenzl/oracle-xe:21` (full)**; `21-slim` has no `rman` (decision 0001) |
+| Container | `oracle-agence`, defined in `compose.yaml` (port 1521, demo `ORACLE_PASSWORD`) |
+| Storage | named volumes `oradata` → `/opt/oracle/oradata`, `backups` → `/backups`; `./scripts` → `/scripts` (read-only) |
+| How to run | inside the container as `oracle`: `sqlplus / as sysdba @/scripts/…`, `rman target / @/scripts/…`, `/scripts/….sh` |
+| One-time setup | `docker exec -u root oracle-agence chown oracle:oinstall /backups` (a new volume belongs to root) |
+| CDB / PDBs | `XE`; `AGENCE_PDB`, `SERVICE_PDB`; default `XEPDB1` dropped (decision 0005) |
+| Disk | image ~4.5 GB, database ~3.5 GB, backups ~1.3 GB in total (measured below). Host has limited space: check before backups |
 
 ---
 
-## 3. Architecture
+## 3. What was built
 
-```
-            CDB XE (Oracle 21c XE, Docker)
- ┌──────────────────────────┬───────────────────────────┐
- │ CDB$ROOT (SYSTEM, SYSAUX, UNDO, redo logs, control files, archived logs)
- ├──────────────────────────┼───────────────────────────┤
- │ AGENCE_PDB               │ SERVICE_PDB               │
- │  tablespace TS_AGENCE    │  tablespace TS_SERVICE    │
- │  schema AGENCE_APP       │  schema SERVICE_APP       │
- │  users admin/dev/lecteur │  continuous workload      │
- │  ← files LOST in the demo│  ← must stay OPEN         │
- └──────────────────────────┴───────────────────────────┘
-```
+### 3.1 AGENCE_PDB (`02`–`07`)
+- Schema-only owner `AGENCE_APP` (`NO AUTHENTICATION`, decision 0008), tablespace `TS_AGENCE`.
+- Tables: `DESTINATIONS` (20), `CLIENTS` (1 000), `VOYAGES` (200), `RESERVATIONS` (2 000), `RESERVATIONS_AUDIT` (filled by trigger). **3 220 generated rows**, `DBMS_RANDOM.SEED(2026)`, dates relative to `SYSDATE`, no overbooking by construction.
+- Security (`04`, decisions 0010, 0018): profiles `PROF_ADMIN` / `PROF_DEV` / `PROF_LECTURE`; nested roles LECTURE ⊂ DEV ⊂ ADMIN; accounts `AGENCE_ADMIN` (unlimited quota), `AGENCE_DEV` (20 MB), `AGENCE_LECTEUR` (none). `05` shows the expected errors: ORA-01031, ORA-01536, ORA-28003, ORA-01017 → ORA-28000; ORA-02391 shown by hand.
+- PL/SQL (`06`): `PKG_AGENCE` (function `f_prix_total`; procedures `p_creer_reservation` with `FOR UPDATE`, `p_annuler_reservation`; explicit cursor `p_expirer_reservations` with `WHERE CURRENT OF`; cursor FOR loop `p_rapport_destinations`), triggers `TRG_RESA_CONTROLE`, `TRG_RESA_PLACES`, `TRG_RESA_AUDIT`, scheduler job `JOB_EXPIRER_RESERVATIONS` (daily 02:00). `07` demonstrates them as `AGENCE_DEV` and rolls back.
 
-### 3.1 AGENCE_PDB schema (`AGENCE_APP`)
+### 3.2 SERVICE_PDB (`08`–`10`)
+Account `COMPTA`, table `OPERATIONS`. `09_charge_continue.sh`: one new connection + insert + commit + read per second. `10_continuite.sql`: largest gap (`LAG`) of the current run, ≤ 10 s = OK.
 
-| Table | Purpose | Rows generated |
+### 3.3 Verification (`11_verifier.sql`)
+PDB states, `V$RECOVER_FILE`, row counts, and `MARQUEUR` clients inserted after the backup (absent = changes lost; present = complete recovery).
+
+---
+
+## 4. Backup and restore scenarios (all measured in the from-scratch run of 2026-12-16)
+
+### Phase A: NOARCHIVELOG
+| Script | What | Result |
 |---|---|---|
-| `CLIENTS` | Agency customers (name, email, phone, city, birth date, sign-up date) | 1 000 |
-| `DESTINATIONS` | Countries/cities offered | 50 |
-| `VOYAGES` | Trips/packages: destination, dates, price, capacity, seats left | 300 |
-| `RESERVATIONS` | A client books N seats on a trip; status (CONFIRMEE / EN_ATTENTE / ANNULEE) | 3 000 |
-| `PAIEMENTS` | Payments linked to bookings (confirmed = paid in 1 or 2 instalments, half of pending = 30 % deposit) | 3 365 |
-| `RESERVATIONS_AUDIT` | Filled by trigger (who changed what, when) | generated by activity |
+| `20_sauvegarde_froid_manuelle.sh` | `SHUTDOWN IMMEDIATE`, `tar czf` of `oradata/XE` + `dbconfig`, `STARTUP` | 508 MB, 76 s |
+| `21_sauvegarde_froid_rman.rman` | `STARTUP MOUNT`, `BACKUP AS COMPRESSED BACKUPSET DATABASE`, control file to a fixed name, `OPEN` | 583 MB, 57 s |
+| `22_panne_noarchivelog.sh` | marker, `SHUTDOWN ABORT`, `rm` AGENCE_PDB files, `STARTUP` → ORA-01157 | **whole CDB MOUNTED** |
+| `23_restauration_noarchivelog_manuelle.sh` | `SHUTDOWN ABORT`, untar everything, `STARTUP` | 22 s; 1 000 clients, marker **lost** (expected) |
+| `24_restauration_noarchivelog_rman.rman` | `RESTORE CONTROLFILE FROM`, `RESTORE DATABASE`, `RECOVER DATABASE NOREDO`, `OPEN RESETLOGS` | 63 s; marker **lost** (expected) |
 
-Primary keys use identity columns, with foreign keys, `CHECK` constraints (dates, positive prices, status values) and indexes on foreign keys.
-Data is generated by a **PL/SQL script with `DBMS_RANDOM.SEED(2026)`** (~7 700 rows, well beyond the 1 000-row minimum). Same seed = same rows; dates are relative to `SYSDATE` so trips stay around "today" (decision 0009). The schema owner `AGENCE_APP` is a schema-only account with `NO AUTHENTICATION` (decision 0008). **[VERIFIED]** `03_verifier_donnees.sql` checks seat counts, amounts and payments: all OK.
+### Phase B/C: ARCHIVELOG and the Sujet 6 scenario
+| Script | What | Result |
+|---|---|---|
+| `30_passer_archivelog.sql` | `log_archive_dest_1 = /backups/arch`, `MOUNT`, `ARCHIVELOG`, `OPEN` | 6 s |
+| `31_sauvegarde_chaud_manuelle.sh` | in the PDB `BEGIN BACKUP`, `tar` of `XE/AGENCE_PDB`, `END BACKUP`, `ARCHIVE LOG CURRENT` | 80 MB, 13 s |
+| `32_sauvegarde_chaud_rman.rman` | `BACKUP AS COMPRESSED BACKUPSET PLUGGABLE DATABASE agence_pdb PLUS ARCHIVELOG` | 110 MB, 14 s |
+| `09_charge_continue.sh` | runs in a second terminal during 33–35 | 0 errors |
+| `33_panne_agence.sh` | marker #1 + log switch (archive), marker #2 (online redo), `rm` PDB files, `CLOSE ABORT`, reopen → ORA-01157 | AGENCE_PDB MOUNTED, SERVICE_PDB READ WRITE |
+| `34_restauration_pdb_manuelle.sh` | untar, `RECOVER AUTOMATIC DATABASE` **inside the PDB**, `OPEN` | 5 s; both markers back |
+| `35_restauration_pdb_rman.rman` | `RESTORE` / `RECOVER PLUGGABLE DATABASE agence_pdb`, `OPEN` | 17 s; all 4 markers back |
+| `10_continuite.sql` | largest gap in SERVICE_PDB during 33–35 | 36 operations, max gap 2 s, OK |
 
-### 3.2 SERVICE_PDB (the "other service": Comptabilité) **[VERIFIED, branch `feat/service-pdb`]**
-Schema-only owner `SERVICE_APP` and an application account `COMPTA_USER` (password in `.env`). Tables `COMPTES` (20 accounts), `ECRITURES` (2 000 generated entries) and `HEARTBEAT`.
-**Continuous workload** (`06_charge_continue.sh`): every second, a new `COMPTA_USER` connection to `SERVICE_PDB` reads an aggregate over `ECRITURES`, inserts an entry and a `HEARTBEAT` row, commits, and prints `HH:MI:SS  SERVICE_PDB OK ...`. `07_verifier_continuite.sh <minutes>` computes the largest gap between consecutive heartbeats (`LAG`): ≤ 10 s means no interruption. A new connection each second also proves the listener and the service keep accepting logins during the failure (decision 0013).
-
-### 3.3 Users, roles, profiles (in AGENCE_PDB) **[VERIFIED, branch `feat/agence-users`]**
-
-| Account | Role | Profile | Quota on TS_AGENCE |
-|---|---|---|---|
-| `AGENCE_ADMIN` | `ROLE_AGENCE_ADMIN` = DEV + CREATE/ALTER/DROP USER, CREATE ROLE, CREATE/ALTER PROFILE, SELECT ANY DICTIONARY; can grant the DEV/LECTURE roles (WITH ADMIN OPTION) | `PROF_ADMIN`: 3 failed logins → locked 1 h, life 60 days, reuse 5/365 days, `ORA12C_STRONG_VERIFY_FUNCTION`, 3 sessions, idle 60 min | UNLIMITED |
-| `AGENCE_DEV` | `ROLE_AGENCE_DEV` = LECTURE + INSERT/UPDATE/DELETE on business tables (not the audit table) + CREATE TABLE/VIEW/SEQUENCE/PROCEDURE/TRIGGER/SYNONYM/TYPE | `PROF_DEV`: 5 failed logins, life 90 days, `ORA12C_VERIFY_FUNCTION`, 2 sessions, idle 30 min | 20 MB (decision 0010) |
-| `AGENCE_LECTEUR` | `ROLE_AGENCE_LECTURE` = CREATE SESSION + SELECT on every `AGENCE_APP` table | `PROF_LECTURE`: 5 failed logins, life 180 days, `ORA12C_VERIFY_FUNCTION`, 1 session, idle 15 min, connect time 4 h | none |
-
-Roles are nested (LECTURE ⊂ DEV ⊂ ADMIN); privileges go to roles, never to people. `RESOURCE_LIMIT = TRUE`.
-`scripts/shell/04_tester_securite.sh` proves 17 rules (read-only INSERT refused, 2nd session refused, quota exceeded, weak password refused, lockout after 3 failures, etc.): **all pass**.
-Note: re-running phase 1 (`02_creer_schema_agence.sh`) drops the tables and therefore their object grants; re-run `03_creer_utilisateurs.sh` afterwards.
-
-### 3.4 PL/SQL automation (point 3) **[VERIFIED, branch `feat/agence-plsql`]**
-Package `AGENCE_APP.PKG_AGENCE`:
-- **Functions** `f_prix_total` (−5 % from 3 seats, −10 % for clients with ≥ 3 confirmed bookings, capped at 15 %), `f_places_disponibles`, `f_reste_a_payer`.
-- **Procedures** `p_creer_reservation` (locks the trip row `FOR UPDATE`), `p_enregistrer_paiement` (refuses overpayment, confirms when fully paid), `p_annuler_reservation`.
-- **Cursors** `p_expirer_reservations` (explicit cursor `FOR UPDATE` + `WHERE CURRENT OF`: cancels unpaid pending bookings departing within 7 days) and `p_rapport_mensuel` (parameterised cursor, revenue per destination → table `RAPPORTS_MENSUELS`).
-- **Triggers** `TRG_RESA_CONTROLE` (no past trip, no overbooking), `TRG_RESA_PLACES` (keeps `places_restantes` in sync), `TRG_RESA_AUDIT` (→ `RESERVATIONS_AUDIT`, with the real session user), `TRG_PAIEMENT_CONTROLE` (no payment on a cancelled booking).
-- **Scheduler job** `JOB_EXPIRER_RESERVATIONS`, daily at 02:00.
-`23_tester_plsql.sql` runs 19 tests as `AGENCE_DEV` and rolls everything back: **all pass** (decision 0012).
-
----
-
-## 4. Backup and restore scenarios
-
-The order matters because some steps need NOARCHIVELOG and others need ARCHIVELOG.
-
-### Phase A: NOARCHIVELOG **[VERIFIED, branch `feat/sauvegardes-froid`]**
-| # | Scenario | Script | Result |
-|---|---|---|---|
-| A1 | **Manual cold backup** | `10_sauvegarde_froid_manuelle.sh`: reference snapshot, file list from `V$DATAFILE/V$CONTROLFILE/V$LOGFILE` + SPFILE + password file, `SHUTDOWN IMMEDIATE`, `tar -czP` (21 files), `STARTUP` | 513 MB, ~1.5 min |
-| A2 | **RMAN cold backup** | `11_sauvegarde_froid_rman.sh` → `rman/10_sauvegarde_froid.rman`: `SHUTDOWN IMMEDIATE`, `STARTUP MOUNT`, `BACKUP AS COMPRESSED BACKUPSET DATABASE`, control file + SPFILE to fixed file names, `OPEN` | 552 MB, ~1.7 min |
-| A3 | **Failure** | `12_panne_noarchivelog.sh`: marker row after the backup, `SHUTDOWN ABORT`, delete AGENCE_PDB data files, `STARTUP` → `ORA-01157`; **the whole CDB stays MOUNTED** (instance recovery needs every file) | — |
-| A4 | **Manual NOARCHIVELOG restore** | `13_restauration_noarchivelog_manuelle.sh`: `SHUTDOWN ABORT`, untar every file, `STARTUP` | data identical to the backup snapshot, marker **lost** (expected) |
-| A5 | **RMAN NOARCHIVELOG restore** | `14_restauration_noarchivelog_rman.sh` → `rman/11_restauration_noarchivelog.rman`: `RESTORE CONTROLFILE FROM`, `MOUNT`, `RESTORE DATABASE`, `RECOVER DATABASE NOREDO`, `OPEN RESETLOGS` | data identical, marker **lost** (expected), ~1.3 min |
-
-Verification = per-table row count + `ORA_HASH` fingerprint snapshot (`sql/90_verif/00_etat_donnees.sql`), compared with `diff`, plus a marker client inserted after the backup (decision 0014).
-
-### Phase B: switch to ARCHIVELOG **[VERIFIED, branch `feat/archivelog-pdb`]**
-`20_passer_archivelog.sh`: `log_archive_dest_1 = LOCATION=/backups/arch` (outside oradata), `SHUTDOWN IMMEDIATE`, `STARTUP MOUNT`, `ALTER DATABASE ARCHIVELOG`, `OPEN`, `ARCHIVE LOG LIST` as proof.
-
-### Phase C: ARCHIVELOG, which is also the specific scenario **[VERIFIED, branch `feat/archivelog-pdb`]**
-| # | Scenario | Script | Result |
-|---|---|---|---|
-| C1 | **Manual hot backup of AGENCE_PDB** | `21_sauvegarde_chaud_manuelle.sh`: in the PDB `ALTER DATABASE BEGIN BACKUP` (`V$BACKUP` = ACTIVE) → `tar` of the 4 PDB data files, database open → `END BACKUP` → `ARCHIVE LOG CURRENT` | 82 MB, 16 s |
-| C2 | **RMAN hot backup** | `22_sauvegarde_chaud_rman.sh` → `rman/20_sauvegarde_chaud_pdb.rman`: `BACKUP AS COMPRESSED BACKUPSET PLUGGABLE DATABASE agence_pdb PLUS ARCHIVELOG` | 92 MB, 23 s |
-| C3 | **Continuous queries on SERVICE_PDB** | `06_charge_continue.sh` in a second terminal | — |
-| C4 | **Failure** | `23_panne_pdb_agence.sh`: 3 bookings through `PKG_AGENCE` + log switch + marker (left in online redo), snapshot, `rm` of the PDB data files, `CLOSE ABORT`, reopen → `ORA-01157 / ORA-01110`. **[VERIFIED]** the deleted-but-open files stay readable until `CLOSE ABORT`. | AGENCE_PDB MOUNTED, root and SERVICE_PDB READ WRITE |
-| C5 | **Manual complete PDB restore** | `24_restauration_pdb_manuelle.sh`: untar the 4 files, `RECOVER AUTOMATIC DATAFILE 20,21,22,26` from root, `OPEN` the PDB | 7 s |
-| C6 | **RMAN complete PDB restore** | `25_restauration_pdb_rman.sh` → `rman/21_restauration_pdb.rman`: `RESTORE` / `RECOVER PLUGGABLE DATABASE agence_pdb`, `OPEN` | 20 s |
-| C7 | **Verification** | `26_verifier_restauration_pdb.sh`: `V$RECOVER_FILE` empty, files ONLINE, snapshot identical to the one taken **just before the failure**, markers present, HEARTBEAT max gap 1.3 s → OK | both restores OK |
-
-### Point 6: failure-handling approach (for the report and the defence)
-1. **Detect**: alert log, error codes (`ORA-01157`, `ORA-01110`), `V$RECOVER_FILE`, `V$DATAFILE`, `V$PDBS`.
-2. **Scope**: only AGENCE_PDB files are affected, root and SERVICE_PDB are healthy, so the right move is a **PDB-level** restore with no downtime for the rest of the CDB.
-3. **Isolate**: close the damaged PDB (`CLOSE ABORT`).
-4. **Restore** the files from the latest backup (manual or RMAN).
-5. **Recover** by applying the archived and online redo logs, for a complete recovery.
-6. **Open and verify** with the checks from C7.
-7. **Lessons learned**: why ARCHIVELOG is required for zero data loss, why PDB-level recovery avoids downtime, and the RMAN vs manual comparison (time taken, risk of mistakes).
+### Point 6: failure-handling approach
+Detect (ORA-01157/01110, alert log, `V$RECOVER_FILE`) → scope (only AGENCE_PDB data files) → isolate (`CLOSE ABORT`, rest stays open) → restore → recover (archives + online redo) → open and verify (`11`, `10`) → lessons (ARCHIVELOG = PDB-level, zero-loss recovery; RMAN tracks backups/archives for you). Detailed in guide section 7 and report section 10.
 
 ---
 
 ## 5. Repository layout
 
 ```
-AGENTS.md                 project brief for AI agents and humans
-CLAUDE.md                 imports AGENTS.md (for Claude Code)
-README.md                 how to run everything
-CHANGELOG.md              dated log of what changed
+AGENTS.md, CLAUDE.md      brief for agents and humans (CLAUDE.md imports AGENTS.md)
+README.md                 quick start
+CHANGELOG.md              dated log of changes
+compose.yaml              Oracle XE 21c container + volumes
+scripts/                  22 numbered scripts (.sql / .rman / .sh), one flat folder
 docs/
   PLAN.md                 this file
-  decisions/              one short file per decision (ADR style)
+  decisions/              one file per decision (ADR style)
+  walkthroughs/{fr,en}/guide.md   step-by-step guide to the whole project
+  soutenance.md           defence run sheet (French)
+  sortie_reference.txt    recorded output of a full run
   sujet/                  the professor's brief
-compose.yaml              Oracle XE 21c (full image) + bind mounts
-.env.example              demo passwords / container name (copy to .env)
-scripts/
-  sql/00_cdb/             drop XEPDB1, create PDBs and tablespaces, architecture check
-  sql/10_agence/          schema, data generation, users/profiles, PL/SQL, tests
-  sql/20_service/         SERVICE_PDB schema + workload
-  sql/90_verif/           snapshot + verification queries
-  rman/                   RMAN command files (.rman)
-  shell/                  backup/restore/failure scripts (bash, commented)
-report/                   the report (LaTeX, rapport.tex -> rapport.pdf)
-demo/                     step-by-step defence script + timings
-oradata/, backups/        local only, gitignored
+report/                   rapport.tex → rapport.pdf (build.sh), fonts, logos
 ```
 
-Every script starts with a header comment (purpose, how to run it, expected result), and important lines are commented.
-
 ---
 
-## 6. Phases and suggested split
-
-| Phase | Content | Suggested owner |
-|---|---|---|
-| 0 | Docker compose, full XE image, check RMAN, SQL*Plus and shutdown behaviour, create the 2 PDBs **(done, branch `feat/docker-env`)** | Rabii |
-| 1 | AGENCE schema + data generation (≥1 000 rows) **(done, branch `feat/agence-schema`)** | Yahya |
-| 2 | Users / roles / profiles / quotas + test scripts **(done, branch `feat/agence-users`)** | Rabii |
-| 3 | PL/SQL package, triggers, cursor, job + tests **(done, branch `feat/agence-plsql`)** | Yahya |
-| 4 | Phase A (cold backups, NOARCHIVELOG restore) **(done, branch `feat/sauvegardes-froid`)** | Rabii |
-| 4b | SERVICE_PDB schema + continuous workload **(done, branch `feat/service-pdb`)** | Rabii |
-| 5 | Phases B + C (ARCHIVELOG, hot backups, PDB failure, manual + RMAN restore) **(done, branch `feat/archivelog-pdb`)** | Both (the core of the subject) |
-| 6 | Report **(done, branch `feat/rapport`: `report/rapport.tex`, 15 pages, outputs copied from real runs instead of screenshots)** | Both |
-| 7 | Demo script + rehearsal (target 12 min, with an RMAN fallback recording in case the live demo fails) **(script done, branch `feat/demo`: `demo/DEMO.md`; rehearsal left to Rabii and Yahya)** | Both |
-
-For the demo we recommend running the specific scenario live (C3 → C6, about 6 min) and showing the other parts through prepared outputs and screenshots.
-
----
+## 6. History and split
+- 2026-12-15: phases 0–8 built on feature branches (decisions 0001–0017), in a layered structure (shell wrappers + helper library + sub-folders).
+- 2026-12-16: **simplified** to one flat folder of 22 scripts that show the real Oracle commands, plus one step-by-step guide per language (decision 0018). Re-tested from an empty database.
+- Remaining for Rabii and Yahya: read the guide together, rehearse the defence with `docs/soutenance.md`.
 
 ## 7. Answers from Rabii (2026-12-15)
 1. Report, script comments and outputs in **French**.
 2. Second service: **Comptabilité** (accounting).
-3. Yahya is on Linux and uses Docker too. Rabii asked for the slim image; slim has no RMAN, see decision 0001.
+3. Yahya is on Linux and uses Docker too. Slim image has no RMAN, see decision 0001.
 4. Report in **LaTeX**, Plus Jakarta Sans for titles, Inter for text.
 5. Deadline: **2026-12-17** (report and defence).
 6. Work on feature branches with review before commit/PR (decision 0003).
+7. (2026-12-16) Simplify the project and provide a step-by-step walkthrough of everything (decision 0018).

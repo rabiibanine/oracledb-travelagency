@@ -16,15 +16,17 @@ Deliverables: a 10-15 page report, commented scripts (SQL, RMAN, shell), and a 1
 
 ## Environment
 - Oracle **21c XE** in Docker, image **`gvenzl/oracle-xe:21` (full)**. Do **not** use `21-slim`, which has no `rman`.
-- CDB `XE`, PDBs `AGENCE_PDB` and `SERVICE_PDB`. Data files and backups are bind-mounted (`oradata/`, `backups/`) and gitignored.
+- CDB `XE`, PDBs `AGENCE_PDB` and `SERVICE_PDB`. Data files and backups live in Docker named volumes (`oradata`, `backups`); `./scripts` is mounted read-only at `/scripts` (decision 0018).
+- Everything runs **inside the container** as user `oracle`: `docker exec -it oracle-agence bash`, then `sqlplus / as sysdba @/scripts/NN_x.sql`, `rman target / @/scripts/NN_x.rman` or `/scripts/NN_x.sh`. After a fresh `docker compose up -d`, run once: `docker exec -u root oracle-agence chown oracle:oinstall /backups`.
 - Host (Rabii): Arch Linux, ~5 GB RAM, disk space is limited. Check `df -h` before creating large backups.
 
 ## Conventions
-- Scripts live in `scripts/{sql,rman,shell}`, numbered in execution order (`00_`, `10_`, ...).
+- **Keep it simple (decision 0018):** one flat `scripts/` folder, numbered in execution order (`0x` build, `1x` tools, `2x` NOARCHIVELOG phase, `3x` ARCHIVELOG phase); the extension says which tool runs it (`.sql` SQL*Plus, `.rman` RMAN, `.sh` bash only for file copies/deletes and the workload loop). No wrapper scripts, helper libraries or hidden abstractions: a reader must see the real Oracle commands.
 - Every script starts with a header comment: purpose, how to run it, prerequisites, expected result. Comment important lines.
-- Shell scripts: `bash`, `set -euo pipefail`, paths and container name in variables at the top (no hard-coded paths elsewhere).
+- Shell scripts: `bash`, `set -euo pipefail` (only `set -u` when the script must carry on after an expected error, e.g. reaching `END BACKUP` or showing ORA-01157), Oracle commands in visible heredocs (`sqlplus -s / as sysdba <<'EOF'`).
+- SQL*Plus pitfall: never put `-- comment` after `;` on the same line (the statement is then silently merged with the next one).
 - SQL scripts must be re-runnable where reasonable (drop-if-exists or clear guards).
-- Never commit data files, backups, archived logs or passwords. Demo passwords go in `.env` (gitignored) or are documented as demo-only.
+- Never commit data files, backups, archived logs or passwords. Demo passwords are written in the scripts and `compose.yaml` and documented as demo-only.
 - **Language: French** for the report, script comments and script output messages (decision 0004). Agent ↔ Rabii chat can stay in English.
 - Report: **LaTeX** (XeLaTeX/LuaLaTeX + `fontspec`), titles in **Plus Jakarta Sans**, body text in **Inter**, sources in `report/` (decision 0004).
 
@@ -34,10 +36,10 @@ This repo keeps its own history of **why** things were done, so a new session ca
 1. **`docs/decisions/NNNN-short-title.md`**: one file per decision (lightweight ADR). Use `docs/decisions/0000-template.md`. Write one whenever you choose between alternatives (tooling, naming, schema design, backup strategy, deviation from the plan), or when Rabii or Yahya decides something. Never rewrite an accepted decision; add a new one that supersedes it and set the old one's status to `Superseded by NNNN`.
 2. **`CHANGELOG.md`**: dated entries (newest first) of what changed in the repo, grouped by date. Add an entry in the same commit as the change.
 3. **`docs/PLAN.md`**: keep it current. When a `[GUESS]` is confirmed or refuted, update it and link the decision.
-4. **`docs/walkthroughs/{en,fr}/NN-*.md`**: every phase gets a walkthrough in **both English and French** (same content), so Rabii and Yahya can go through it together: what was built, file by file; how to run it from scratch; expected output; decisions and pitfalls; likely defence questions. Add it in the same branch as the phase.
+4. **`docs/walkthroughs/{en,fr}/guide.md`**: one step-by-step guide per language (same content) covering the whole project, so Rabii and Yahya can go through it together: concepts, each script, how to run it, expected output, pitfalls, likely defence questions. Update both when a script changes. `docs/sortie_reference.txt` holds a recorded full run; `docs/soutenance.md` is the defence run sheet.
 
 Before starting work: read `docs/PLAN.md`, the list in `docs/decisions/`, and the top of `CHANGELOG.md`.
-Before finishing work: update the changelog, add decisions if any were made, update the plan if it changed, and write or update the phase walkthrough (EN + FR).
+Before finishing work: update the changelog, add decisions if any were made, update the plan if it changed, and update the guide (EN + FR).
 
 ## Git workflow (decision 0003)
 - Remote `origin` = `github.com/rabiibanine/oracledb-travelagency`, default branch `main`.
