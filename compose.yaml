@@ -1,31 +1,31 @@
 # =============================================================================
-# compose.yaml : environnement Oracle 21c XE du projet "Agence de voyages"
+# compose.yaml : la base Oracle 21c XE du projet "Agence de voyages".
 #
-# Utilisation (depuis la racine du dépôt) :
-#   cp .env.example .env               # puis adapter les mots de passe
-#   ./scripts/shell/00_preparer_hote.sh
-#   docker compose up -d
-#   ./scripts/shell/01_creer_pdbs.sh
+#   docker compose up -d                       démarre la base (1er démarrage : 1 à 3 min)
+#   docker logs -f oracle-agence               attendre "DATABASE IS READY TO USE!"
+#   docker exec -it oracle-agence bash         ouvrir un terminal DANS le conteneur
+#   docker compose down -v                     tout effacer (base ET sauvegardes)
 #
-# Image : gvenzl/oracle-xe:21 (version COMPLÈTE). La variante 21-slim ne
-# contient pas le binaire rman, indispensable au projet (décision 0001).
+# Toutes les commandes du projet se lancent DANS le conteneur (utilisateur
+# oracle) : les chemins sont donc les mêmes dans les scripts shell, SQL et RMAN.
+#
+# Image : gvenzl/oracle-xe:21, version COMPLÈTE. La variante 21-slim n'a pas
+# le binaire rman, indispensable au projet (décision 0001).
 # =============================================================================
 services:
   oracle:
     image: gvenzl/oracle-xe:21
-    container_name: ${ORACLE_CONTAINER:-oracle-agence}
+    container_name: oracle-agence
     ports:
-      - "${ORACLE_PORT:-1521}:1521"     # Listener Oracle (SQL Developer, DBeaver...)
+      - "1521:1521"                        # pour SQL Developer / DBeaver depuis l'hôte (facultatif)
     environment:
-      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?définir ORACLE_PASSWORD dans .env}   # SYS / SYSTEM
+      ORACLE_PASSWORD: Oracle_Demo_2026    # mot de passe SYS/SYSTEM, DÉMONSTRATION uniquement
     volumes:
-      # Fichiers de la base (datafiles, controlfiles, redo logs) visibles sur l'hôte :
-      # c'est ici que l'on "perd" les fichiers de AGENCE_PDB pendant la démo.
-      - ./oradata:/opt/oracle/oradata
-      # Sauvegardes manuelles, RMAN et archives (hors de oradata, donc pas perdues avec la panne)
-      - ./backups:/backups
-      # Scripts du projet, accessibles en lecture seule dans le conteneur
-      - ./scripts:/scripts:ro
-    # Le conteneur reste actif même si l'instance est arrêtée (SHUTDOWN) depuis SQL*Plus,
-    # ce qui permet les sauvegardes à froid et le STARTUP MOUNT.
-    restart: "no"
+      - oradata:/opt/oracle/oradata        # fichiers de la base (données, contrôle, redo)
+      - backups:/backups                   # sauvegardes et archives : survivent à la "panne"
+      - ./scripts:/scripts:ro              # les scripts du projet, en lecture seule
+
+# Volumes Docker nommés : Docker gère les droits (pas de chmod sur l'hôte).
+volumes:
+  oradata:
+  backups:

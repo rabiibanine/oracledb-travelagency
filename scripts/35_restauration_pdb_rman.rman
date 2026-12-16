@@ -1,0 +1,17 @@
+# =============================================================================
+# 35_restauration_pdb_rman.rman : restauration COMPLÈTE de la seule AGENCE_PDB
+# avec RMAN. La racine et SERVICE_PDB restent ouvertes tout du long.
+#
+# RESTORE : RMAN choisit lui-même la sauvegarde la plus récente de la PDB
+#           (script 32) et réécrit ses fichiers.
+# RECOVER : RMAN applique les archives nécessaires (sur disque ou dans ses
+#           sauvegardes) puis le redo en ligne, jusqu'au dernier COMMIT.
+# La PDB doit être fermée (MOUNTED) : c'est le cas après la panne (script 33).
+#
+# Prérequis : 32_sauvegarde_chaud_rman.rman, puis la panne (33).
+# Lancer    : docker exec -it oracle-agence rman target / @/scripts/35_restauration_pdb_rman.rman
+# Après     : scripts 11 et 10, comme pour la restauration manuelle.
+# =============================================================================
+RESTORE PLUGGABLE DATABASE agence_pdb;
+RECOVER PLUGGABLE DATABASE agence_pdb;
+ALTER PLUGGABLE DATABASE agence_pdb OPEN;

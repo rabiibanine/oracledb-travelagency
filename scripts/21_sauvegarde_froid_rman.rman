@@ -1,0 +1,32 @@
+# =============================================================================
+# 21_sauvegarde_froid_rman.rman : sauvegarde À FROID de toute la CDB avec RMAN.
+#
+# En NOARCHIVELOG, RMAN ne sauvegarde qu'une base MONTÉE (pas ouverte) après
+# un arrêt propre : fichiers fermés et cohérents.
+#
+# Lancer   : docker exec -it oracle-agence rman target / @/scripts/21_sauvegarde_froid_rman.rman
+# Résultat : pièces de sauvegarde dans /backups/rman_froid/ (~550 Mo).
+# =============================================================================
+
+# RMAN ne crée pas les dossiers : HOST lance une commande du système.
+HOST 'mkdir -p /backups/rman_froid';
+
+# Après chaque BACKUP, RMAN sauvegarde aussi le fichier de contrôle et le SPFILE
+# ("autobackup"). Par défaut ils iraient dans $ORACLE_HOME/dbs, à l'intérieur
+# de l'image Docker : on les met dans /backups.
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_froid/autobackup_%F';
+
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+
+# Toute la CDB (racine, PDB$SEED, AGENCE_PDB, SERVICE_PDB), compressée.
+# %U = nom de fichier unique généré par RMAN.
+BACKUP AS COMPRESSED BACKUPSET DATABASE FORMAT '/backups/rman_froid/db_%U';
+
+# Le fichier de contrôle, sous un nom FIXE : la restauration (script 24) le
+# relira directement, sans avoir à chercher la bonne sauvegarde automatique.
+BACKUP CURRENT CONTROLFILE FORMAT '/backups/rman_froid/controlfile.bkp' REUSE;
+
+ALTER DATABASE OPEN;
+
+LIST BACKUP SUMMARY;

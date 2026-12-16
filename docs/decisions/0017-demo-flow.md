@@ -1,7 +1,7 @@
 # 0017: Defence demo flow
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Decision

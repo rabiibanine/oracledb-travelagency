@@ -1,7 +1,7 @@
 # 0015: ARCHIVELOG setup and PDB-only complete restore
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Accepted — partly superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Decision

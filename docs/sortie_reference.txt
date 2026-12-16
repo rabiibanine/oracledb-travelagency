@@ -1,0 +1,1655 @@
+# Sortie de référence : exécution complète depuis une base vide (2026-12-16)
+# Ordre : 01-08, 11, 20, 21, 22, 23, 11, 22, 24, 11, 30, 31, 32, [09 en fond], 33, 34, 11, 33, 35, 11, 10
+# Durées et tailles en fin de fichier. Les ORA- dans 22 et 33 sont attendues (panne simulée).
+
+################################################################
+### 01_creer_pdbs
+################################################################
+
+Pluggable database altered.
+
+Pluggable database dropped.
+
+Pluggable database created.
+
+Pluggable database created.
+
+Pluggable database altered.
+
+Pluggable database altered.
+
+Pluggable database altered.
+
+Pluggable database altered.
+
+Session altered.
+
+Tablespace created.
+
+Database altered.
+
+Session altered.
+
+Tablespace created.
+
+Database altered.
+
+Session altered.
+
+=== Mode d'archivage et conteneurs ===
+
+NAME	  LOG_MODE     OPEN_MODE
+--------- ------------ --------------------
+XE	  NOARCHIVELOG READ WRITE
+
+    CON_ID PDB		OPEN_MODE
+---------- ------------ ----------
+	 2 PDB$SEED	READ ONLY
+	 4 AGENCE_PDB	READ WRITE
+	 5 SERVICE_PDB	READ WRITE
+
+=== Fichiers de données, par conteneur ===
+
+PDB	     TABLESPACE   FICHIER							       MO
+------------ ------------ ------------------------------------------------------------ ----------
+CDB$ROOT     SYSTEM	  /opt/oracle/oradata/XE/system01.dbf				      875
+CDB$ROOT     SYSAUX	  /opt/oracle/oradata/XE/sysaux01.dbf				      560
+CDB$ROOT     USERS	  /opt/oracle/oradata/XE/users01.dbf				       10
+CDB$ROOT     UNDOTBS1	  /opt/oracle/oradata/XE/undotbs01.dbf				       11
+PDB$SEED     SYSTEM	  /opt/oracle/oradata/XE/pdbseed/system01.dbf			      272
+PDB$SEED     SYSAUX	  /opt/oracle/oradata/XE/pdbseed/sysaux01.dbf			      330
+PDB$SEED     UNDOTBS1	  /opt/oracle/oradata/XE/pdbseed/undotbs01.dbf			       11
+AGENCE_PDB   SYSTEM	  /opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf		      272
+AGENCE_PDB   SYSAUX	  /opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf		      330
+AGENCE_PDB   UNDOTBS1	  /opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf		       11
+AGENCE_PDB   TS_AGENCE	  /opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf		      100
+SERVICE_PDB  SYSTEM	  /opt/oracle/oradata/XE/SERVICE_PDB/system01.dbf		      272
+SERVICE_PDB  SYSAUX	  /opt/oracle/oradata/XE/SERVICE_PDB/sysaux01.dbf		      330
+SERVICE_PDB  UNDOTBS1	  /opt/oracle/oradata/XE/SERVICE_PDB/undotbs01.dbf		       11
+SERVICE_PDB  TS_SERVICE   /opt/oracle/oradata/XE/SERVICE_PDB/ts_service01.dbf		       50
+
+15 rows selected.
+
+=== Fichiers de contrôle et redo logs (communs à toute la CDB) ===
+
+FICHIER
+------------------------------------------------------------
+/opt/oracle/oradata/XE/control01.ctl
+/opt/oracle/oradata/XE/control02.ctl
+
+    GROUP# FICHIER
+---------- ------------------------------------------------------------
+	 1 /opt/oracle/oradata/XE/redo01.log
+	 2 /opt/oracle/oradata/XE/redo02.log
+
+
+################################################################
+### 02_schema_agence
+################################################################
+
+Session altered.
+
+DROP USER agence_app CASCADE
+          *
+ERROR at line 1:
+ORA-01918: user 'AGENCE_APP' does not exist
+
+User created.
+
+Grant succeeded.
+
+Session altered.
+
+Table created.
+
+Table created.
+
+Table created.
+
+Table created.
+
+Index created.
+
+Index created.
+
+Table created.
+
+Schéma AGENCE_APP créé : 5 tables.
+
+################################################################
+### 03_donnees_agence
+################################################################
+
+Session altered.
+
+Session altered.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+1 row created.
+
+PL/SQL procedure successfully completed.
+
+200 rows updated.
+
+Commit complete.
+
+=== Nombre de lignes par table ===
+
+TABLE_NAME	    LIGNES
+--------------- ----------
+DESTINATIONS		20
+CLIENTS 	      1000
+VOYAGES 	       200
+RESERVATIONS	      2000
+=== Réservations par statut ===
+
+STATUT		   NB	 MONTANT
+---------- ---------- ----------
+ANNULEE 	  224	 1412360
+CONFIRMEE	 1495	 9957000
+EN_ATTENTE	  281	 1911120
+
+################################################################
+### 04_securite
+################################################################
+
+Session altered.
+
+DROP USER agence_admin CASCADE
+          *
+ERROR at line 1:
+ORA-01918: user 'AGENCE_ADMIN' does not exist
+
+DROP USER agence_dev CASCADE
+          *
+ERROR at line 1:
+ORA-01918: user 'AGENCE_DEV' does not exist
+
+DROP USER agence_lecteur CASCADE
+          *
+ERROR at line 1:
+ORA-01918: user 'AGENCE_LECTEUR' does not exist
+
+DROP ROLE role_agence_admin
+          *
+ERROR at line 1:
+ORA-01919: role 'ROLE_AGENCE_ADMIN' does not exist
+
+DROP ROLE role_agence_dev
+          *
+ERROR at line 1:
+ORA-01919: role 'ROLE_AGENCE_DEV' does not exist
+
+DROP ROLE role_agence_lecture
+          *
+ERROR at line 1:
+ORA-01919: role 'ROLE_AGENCE_LECTURE' does not exist
+
+DROP PROFILE prof_admin CASCADE
+*
+ERROR at line 1:
+ORA-02380: profile PROF_ADMIN does not exist
+
+DROP PROFILE prof_dev CASCADE
+*
+ERROR at line 1:
+ORA-02380: profile PROF_DEV does not exist
+
+DROP PROFILE prof_lecture CASCADE
+*
+ERROR at line 1:
+ORA-02380: profile PROF_LECTURE does not exist
+
+Profile created.
+
+Profile created.
+
+Profile created.
+
+Role created.
+
+Role created.
+
+Role created.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+User created.
+
+User created.
+
+User created.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+=== Comptes, profils, rôles et quotas ===
+
+USERNAME	PROFILE       ACCOUNT_ST GRANTED_ROLE	      QUOTA
+--------------- ------------- ---------- -------------------- ----------
+AGENCE_ADMIN    PROF_ADMIN    OPEN       ROLE_AGENCE_ADMIN    illimité
+AGENCE_DEV	PROF_DEV      OPEN	 ROLE_AGENCE_DEV      20 Mo
+AGENCE_LECTEUR	PROF_LECTURE  OPEN	 ROLE_AGENCE_LECTURE  aucun
+
+################################################################
+### 05_tests_securite
+################################################################
+
+========== 1. Compte LECTURE SEULE (AGENCE_LECTEUR) ==========
+>> Lire : autorisé
+
+NB_RESERVATIONS
+---------------
+	   2000
+
+1 row selected.
+
+>> Écrire : attendu ORA-01031 (privilèges insuffisants)
+DELETE FROM agence_app.clients
+                       *
+ERROR at line 1:
+ORA-01031: insufficient privileges
+
+>> Créer une table : attendu ORA-01031
+CREATE TABLE essai (x NUMBER)
+*
+ERROR at line 1:
+ORA-01031: insufficient privileges
+
+========== 2. Compte DÉVELOPPEUR (AGENCE_DEV) ==========
+>> Modifier une donnée métier : autorisé (puis annulé)
+
+1 row updated.
+
+Rollback complete.
+
+>> Effacer le journal d'audit : attendu ORA-01031
+DELETE FROM agence_app.reservations_audit
+                       *
+ERROR at line 1:
+ORA-01031: insufficient privileges
+
+>> Créer un utilisateur : attendu ORA-01031 (réservé à l'admin)
+CREATE USER pirate IDENTIFIED BY "Pirate_2026"
+*
+ERROR at line 1:
+ORA-01031: insufficient privileges
+
+>> Créer une table dans son schéma : autorisé
+
+Table created.
+
+>> Remplir 30 Mo alors que le quota est de 20 Mo : attendu ORA-01536 (quota dépassé)
+BEGIN
+*
+ERROR at line 1:
+ORA-01536: space quota exceeded for tablespace 'TS_AGENCE'
+ORA-06512: at line 3
+
+Table dropped.
+
+========== 3. Compte ADMINISTRATEUR (AGENCE_ADMIN) ==========
+>> Lire le dictionnaire (V$DATAFILE) : autorisé
+
+NB_FICHIERS
+-----------
+	  4
+
+1 row selected.
+
+>> Créer un compte, lui donner un rôle, le supprimer : autorisé
+
+User created.
+
+Grant succeeded.
+
+User dropped.
+
+========== 4. PROFILS DE MOTS DE PASSE (en SYSDBA) ==========
+
+Session altered.
+
+>> Mot de passe trop faible : attendu ORA-28003 (fonction de complexité)
+CREATE USER test_faible IDENTIFIED BY "abc" PROFILE prof_dev
+*
+ERROR at line 1:
+ORA-28003: password verification for the specified password failed
+ORA-20000: password length less than 8 characters
+
+>> Verrouillage : compte jetable avec PROF_ADMIN (3 essais maximum)
+
+User created.
+
+Grant succeeded.
+
+>> 3 mauvais mots de passe : attendu ORA-01017 trois fois
+ERROR:
+ORA-01017: invalid username/password; logon denied
+
+Warning: You are no longer connected to ORACLE.
+ERROR:
+ORA-01017: invalid username/password; logon denied
+
+ERROR:
+ORA-01017: invalid username/password; logon denied
+
+>> 4e essai avec le BON mot de passe : attendu ORA-28000 (compte verrouillé)
+ERROR:
+ORA-28000: The account is locked.
+
+Session altered.
+
+User dropped.
+
+>> Les vrais comptes n'ont jamais été verrouillés :
+
+USERNAME	 ACCOUNT_STATUS
+---------------- ----------------
+AGENCE_ADMIN	 OPEN
+AGENCE_APP	 OPEN
+AGENCE_DEV	 OPEN
+AGENCE_LECTEUR	 OPEN
+AGENCE_PDBADMIN  OPEN
+
+5 rows selected.
+
+Limite de sessions (PROF_LECTURE : 1 session) : à tester à la main avec
+deux terminaux connectés en AGENCE_LECTEUR (le 2e reçoit ORA-02391).
+
+################################################################
+### 06_plsql
+################################################################
+
+Session altered.
+
+Session altered.
+
+Package created.
+
+No errors.
+
+Package body created.
+
+No errors.
+
+Trigger created.
+
+No errors.
+
+Trigger created.
+
+No errors.
+
+Trigger created.
+
+No errors.
+BEGIN DBMS_SCHEDULER.DROP_JOB('AGENCE_APP.JOB_EXPIRER_RESERVATIONS'); END;
+
+*
+ERROR at line 1:
+ORA-27475: unknown job "AGENCE_APP"."JOB_EXPIRER_RESERVATIONS"
+ORA-06512: at "SYS.DBMS_ISCHED", line 277
+ORA-06512: at "SYS.DBMS_SCHEDULER", line 751
+ORA-06512: at line 1
+
+PL/SQL procedure successfully completed.
+
+Grant succeeded.
+
+=== Objets PL/SQL de AGENCE_APP ===
+
+OBJECT_NAME		  OBJECT_TYPE	STATUS
+------------------------- ------------- -------
+PKG_AGENCE		  PACKAGE	VALID
+PKG_AGENCE		  PACKAGE BODY	VALID
+TRG_RESA_AUDIT		  TRIGGER	VALID
+TRG_RESA_CONTROLE	  TRIGGER	VALID
+TRG_RESA_PLACES 	  TRIGGER	VALID
+
+JOB_NAME		   ENABL NEXT_RUN
+-------------------------- ----- -----------------
+JOB_EXPIRER_RESERVATIONS   TRUE  17/12/2026 02:00
+
+################################################################
+### 07_tests_plsql
+################################################################
+
+Session altered.
+
+VOYAGE_FUTUR
+------------
+	   2
+
+VOYAGE_PARTI
+------------
+	   6
+
+=== Le voyage de test avant toute réservation ===
+
+ ID_VOYAGE DEPART	    PRIX PLACES_RESTANTES
+---------- ---------- ---------- ----------------
+	 2 11/05/2027	    3030	       14
+=== 1. FONCTION f_prix_total : 3 places pour le client 1 (remise groupe -5 %) ===
+
+PRIX_3_PLACES
+-------------
+       8635.5
+=== 2. PROCÉDURE p_creer_reservation : 2 places (attendu : places_restantes - 2) ===
+
+	ID
+----------
+      2001
+
+ ID_VOYAGE PLACES_RESTANTES
+---------- ----------------
+	 2		 12
+=== 3. TRIGGER d'audit : une ligne INSERT au nom de AGENCE_DEV ===
+
+ID_RESERVATION OPERAT NOUVEAU_ST UTILISATEUR
+-------------- ------ ---------- ---------------
+	  2001 INSERT EN_ATTENTE AGENCE_DEV
+=== 4. TRIGGER de contrôle : 99 places, attendu ORA-20011 (places insuffisantes) ===
+INSERT INTO reservations (id_client, id_voyage, nb_places, montant) VALUES (1,		2, 99, 0)
+            *
+ERROR at line 1:
+ORA-20011: Places insuffisantes : 12 disponible(s)
+ORA-06512: at "AGENCE_APP.TRG_RESA_CONTROLE", line 12
+ORA-04088: error during execution of trigger 'AGENCE_APP.TRG_RESA_CONTROLE'
+
+=== 5. TRIGGER de contrôle : voyage déjà parti, attendu ORA-20010 ===
+(INSERT direct, sans le package : le trigger contrôle quand même)
+INSERT INTO reservations (id_client, id_voyage, nb_places, montant) VALUES (1,		6, 1, 0)
+            *
+ERROR at line 1:
+ORA-20010: Le voyage 6 est déjà parti
+ORA-06512: at "AGENCE_APP.TRG_RESA_CONTROLE", line 9
+ORA-04088: error during execution of trigger 'AGENCE_APP.TRG_RESA_CONTROLE'
+
+=== 6. PROCÉDURE p_annuler_reservation : les places sont rendues ===
+
+ ID_VOYAGE PLACES_RESTANTES
+---------- ----------------
+	 2		 14
+Annuler une 2e fois : attendu ORA-20030
+BEGIN pkg_agence.p_annuler_reservation(:id); END;
+
+*
+ERROR at line 1:
+ORA-20030: Réservation 2001 inconnue ou déjà annulée
+ORA-06512: at "AGENCE_APP.PKG_AGENCE", line 46
+ORA-06512: at line 1
+
+=== 7. CURSEUR EXPLICITE p_expirer_reservations (départ dans 7 jours ou moins) ===
+20 réservation(s) en attente annulée(s)
+=== 8. CURSEUR en boucle FOR p_rapport_destinations : top 5 du chiffre d'affaires ===
+Rio            82 réservations       745,970 MAD
+Barcelone      78 réservations       626,610 MAD
+Dubaï          68 réservations       584,850 MAD
+Dakar          68 réservations       581,550 MAD
+Bali           76 réservations       574,330 MAD
+
+ROLLBACK : toutes les modifications de ce test sont annulées.
+
+################################################################
+### 08_service
+################################################################
+
+Session altered.
+
+DROP USER compta CASCADE
+          *
+ERROR at line 1:
+ORA-01918: user 'COMPTA' does not exist
+
+User created.
+
+Grant succeeded.
+
+Table created.
+
+Service Comptabilité prêt : compte COMPTA, table OPERATIONS.
+
+################################################################
+### 11_A_avant
+################################################################
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1000	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+no rows selected
+
+
+################################################################
+### 20_sauvegarde_froid_manuelle
+################################################################
+>> 1. Arrêt propre de la base
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+>> 2. Copie compressée de tous les fichiers (base arrêtée)
+
+real	1m10.475s
+user	1m7.942s
+sys	0m4.113s
+total 508M
+-rw-rw-rw- 1 oracle oinstall 508M Dec 16 19:57 cdb.tar.gz
+>> 3. Redémarrage
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size		    9686424 bytes
+Variable Size		  603979776 bytes
+Database Buffers	  989855744 bytes
+Redo Buffers		    7090176 bytes
+Database mounted.
+Database opened.
+>> Sauvegarde à froid manuelle terminée.
+
+################################################################
+### 21_sauvegarde_froid_rman
+################################################################
+
+Recovery Manager: Release 21.0.0.0.0 - Production on Wed Dec 16 19:57:26 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: XE (DBID=3062126794)
+
+RMAN> # =============================================================================
+2> # 21_sauvegarde_froid_rman.rman : sauvegarde À FROID de toute la CDB avec RMAN.
+3> #
+4> # En NOARCHIVELOG, RMAN ne sauvegarde qu'une base MONTÉE (pas ouverte) après
+5> # un arrêt propre : fichiers fermés et cohérents.
+6> #
+7> # Lancer   : docker exec -it oracle-agence rman target / @/scripts/21_sauvegarde_froid_rman.rman
+8> # Résultat : pièces de sauvegarde dans /backups/rman_froid/ (~550 Mo).
+9> # =============================================================================
+10> 
+11> # RMAN ne crée pas les dossiers : HOST lance une commande du système.
+12> HOST 'mkdir -p /backups/rman_froid';
+13> 
+14> # Après chaque BACKUP, RMAN sauvegarde aussi le fichier de contrôle et le SPFILE
+15> # ("autobackup"). Par défaut ils iraient dans $ORACLE_HOME/dbs, à l'intérieur
+16> # de l'image Docker : on les met dans /backups.
+17> CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_froid/autobackup_%F';
+18> 
+19> SHUTDOWN IMMEDIATE;
+20> STARTUP MOUNT;
+21> 
+22> # Toute la CDB (racine, PDB$SEED, AGENCE_PDB, SERVICE_PDB), compressée.
+23> # %U = nom de fichier unique généré par RMAN.
+24> BACKUP AS COMPRESSED BACKUPSET DATABASE FORMAT '/backups/rman_froid/db_%U';
+25> 
+26> # Le fichier de contrôle, sous un nom FIXE : la restauration (script 24) le
+27> # relira directement, sans avoir à chercher la bonne sauvegarde automatique.
+28> BACKUP CURRENT CONTROLFILE FORMAT '/backups/rman_froid/controlfile.bkp' REUSE;
+29> 
+30> ALTER DATABASE OPEN;
+31> 
+32> LIST BACKUP SUMMARY;
+33> 
+host command complete
+
+using target database control file instead of recovery catalog
+new RMAN configuration parameters:
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_froid/autobackup_%F';
+new RMAN configuration parameters are successfully stored
+
+database closed
+database dismounted
+Oracle instance shut down
+
+connected to target database (not started)
+Oracle instance started
+database mounted
+
+Total System Global Area    1610612120 bytes
+
+Fixed Size                     9686424 bytes
+Variable Size                603979776 bytes
+Database Buffers             989855744 bytes
+Redo Buffers                   7090176 bytes
+
+Starting backup at 16-DEC-26
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=4 device type=DISK
+channel ORA_DISK_1: starting compressed full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/opt/oracle/oradata/XE/system01.dbf
+input datafile file number=00003 name=/opt/oracle/oradata/XE/sysaux01.dbf
+input datafile file number=00015 name=/opt/oracle/oradata/XE/undotbs01.dbf
+input datafile file number=00007 name=/opt/oracle/oradata/XE/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_froid/db_015a5glb_1_1_1 tag=TAG20261216T195731 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:25
+channel ORA_DISK_1: starting compressed full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00021 name=/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf
+input datafile file number=00020 name=/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf
+input datafile file number=00026 name=/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf
+input datafile file number=00022 name=/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_froid/db_025a5gm4_2_1_1 tag=TAG20261216T195731 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+channel ORA_DISK_1: starting compressed full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00024 name=/opt/oracle/oradata/XE/SERVICE_PDB/sysaux01.dbf
+input datafile file number=00023 name=/opt/oracle/oradata/XE/SERVICE_PDB/system01.dbf
+input datafile file number=00027 name=/opt/oracle/oradata/XE/SERVICE_PDB/ts_service01.dbf
+input datafile file number=00025 name=/opt/oracle/oradata/XE/SERVICE_PDB/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_froid/db_035a5gmb_3_1_1 tag=TAG20261216T195731 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+channel ORA_DISK_1: starting compressed full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00006 name=/opt/oracle/oradata/XE/pdbseed/sysaux01.dbf
+input datafile file number=00005 name=/opt/oracle/oradata/XE/pdbseed/system01.dbf
+input datafile file number=00017 name=/opt/oracle/oradata/XE/pdbseed/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_froid/db_045a5gmi_4_1_1 tag=TAG20261216T195731 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+Finished backup at 16-DEC-26
+
+Starting Control File and SPFILE Autobackup at 16-DEC-26
+piece handle=/backups/rman_froid/autobackup_c-3062126794-20261216-00 comment=NONE
+Finished Control File and SPFILE Autobackup at 16-DEC-26
+
+Starting backup at 16-DEC-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+including current control file in backup set
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_froid/controlfile.bkp tag=TAG20261216T195818 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 16-DEC-26
+
+Starting Control File and SPFILE Autobackup at 16-DEC-26
+piece handle=/backups/rman_froid/autobackup_c-3062126794-20261216-01 comment=NONE
+Finished Control File and SPFILE Autobackup at 16-DEC-26
+
+Statement processed
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+1       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T195731
+2       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T195731
+3       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T195731
+4       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T195731
+5       B  F  A DISK        16-DEC-26       1       1       NO         TAG20261216T195817
+6       B  F  A DISK        16-DEC-26       1       1       NO         TAG20261216T195818
+7       B  F  A DISK        16-DEC-26       1       1       NO         TAG20261216T195820
+
+Recovery Manager complete.
+
+################################################################
+### 22a
+################################################################
+>> 1. Modification APRÈS la sauvegarde : un client MARQUEUR
+
+Session altered.
+
+1 row created.
+
+Commit complete.
+
+>> 2. Arrêt brutal (SHUTDOWN ABORT)
+ORACLE instance shut down.
+>> 3. PANNE : suppression des fichiers de AGENCE_PDB
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/temp01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf'
+>> 4. Redémarrage : attendu ORA-01157, base seulement MOUNTED
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size		    9686424 bytes
+Variable Size		  603979776 bytes
+Database Buffers	  989855744 bytes
+Redo Buffers		    7090176 bytes
+Database mounted.
+ORA-01157: cannot identify/lock data file 20 - see DBWR trace file
+ORA-01110: data file 20: '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+
+NAME	     OPEN_MODE
+------------ --------------------
+XE	     MOUNTED
+
+NAME	     OPEN_MODE
+------------ ----------
+PDB$SEED     MOUNTED
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  MOUNTED
+
+     FILE# ERROR
+---------- -----------------------------------------------------------------
+	20 FILE NOT FOUND
+	21 FILE NOT FOUND
+	22 FILE NOT FOUND
+	26 FILE NOT FOUND
+
+>> Toute la CDB est hors service. En NOARCHIVELOG il faut restaurer TOUTE
+   la base depuis la sauvegarde à froid : script 23 (manuel) ou 24 (RMAN).
+
+################################################################
+### 23_restauration_noarchivelog_manuelle
+################################################################
+>> 1. Arrêt de l'instance
+ORACLE instance shut down.
+>> 2. Remise en place de TOUS les fichiers de la sauvegarde
+
+real	0m17.816s
+user	0m15.257s
+sys	0m4.302s
+>> 3. Démarrage
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size		    9686424 bytes
+Variable Size		  603979776 bytes
+Database Buffers	  989855744 bytes
+Redo Buffers		    7090176 bytes
+Database mounted.
+Database opened.
+
+NAME	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+
+################################################################
+### 11_A_apres23
+################################################################
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1000	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+no rows selected
+
+
+################################################################
+### 22b
+################################################################
+>> 1. Modification APRÈS la sauvegarde : un client MARQUEUR
+
+Session altered.
+
+1 row created.
+
+Commit complete.
+
+>> 2. Arrêt brutal (SHUTDOWN ABORT)
+ORACLE instance shut down.
+>> 3. PANNE : suppression des fichiers de AGENCE_PDB
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/temp01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf'
+>> 4. Redémarrage : attendu ORA-01157, base seulement MOUNTED
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size		    9686424 bytes
+Variable Size		  603979776 bytes
+Database Buffers	  989855744 bytes
+Redo Buffers		    7090176 bytes
+Database mounted.
+ORA-01157: cannot identify/lock data file 20 - see DBWR trace file
+ORA-01110: data file 20: '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+
+NAME	     OPEN_MODE
+------------ --------------------
+XE	     MOUNTED
+
+NAME	     OPEN_MODE
+------------ ----------
+PDB$SEED     MOUNTED
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  MOUNTED
+
+     FILE# ERROR
+---------- -----------------------------------------------------------------
+	20 FILE NOT FOUND
+	21 FILE NOT FOUND
+	22 FILE NOT FOUND
+	26 FILE NOT FOUND
+
+>> Toute la CDB est hors service. En NOARCHIVELOG il faut restaurer TOUTE
+   la base depuis la sauvegarde à froid : script 23 (manuel) ou 24 (RMAN).
+
+################################################################
+### 24_restauration_noarchivelog_rman
+################################################################
+
+Recovery Manager: Release 21.0.0.0.0 - Production on Wed Dec 16 19:58:51 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: XE (DBID=3062126794, not open)
+
+RMAN> # =============================================================================
+2> # 24_restauration_noarchivelog_rman.rman : restauration NON ARCHIVÉE avec RMAN.
+3> #
+4> # Sans archives, RMAN ne peut rien rejouer : il remet la sauvegarde à froid
+5> # complète, fichier de contrôle compris. RECOVER ... NOREDO = "n'applique
+6> # aucun redo". OPEN RESETLOGS démarre une nouvelle "incarnation" de la base
+7> # (les numéros de redo repartent à 1).
+8> #
+9> # Prérequis : 21_sauvegarde_froid_rman.rman, puis une panne (22).
+10> # Lancer    : docker exec -it oracle-agence rman target / @/scripts/24_restauration_noarchivelog_rman.rman
+11> # Après     : sqlplus / as sysdba @/scripts/11_verifier.sql  (aucun MARQUEUR)
+12> # =============================================================================
+13> SHUTDOWN ABORT;
+14> STARTUP NOMOUNT;
+15> 
+16> # 1. Le fichier de contrôle de la sauvegarde (il connaît les pièces RMAN)
+17> RESTORE CONTROLFILE FROM '/backups/rman_froid/controlfile.bkp';
+18> ALTER DATABASE MOUNT;
+19> 
+20> # 2. Tous les fichiers de données
+21> RESTORE DATABASE;
+22> 
+23> # 3. Aucune archive à appliquer
+24> RECOVER DATABASE NOREDO;
+25> 
+26> # 4. Ouverture avec réinitialisation des redo logs, puis ouverture des PDB
+27> ALTER DATABASE OPEN RESETLOGS;
+28> ALTER PLUGGABLE DATABASE ALL OPEN;
+29> 
+using target database control file instead of recovery catalog
+Oracle instance shut down
+
+connected to target database (not started)
+Oracle instance started
+
+Total System Global Area    1610612120 bytes
+
+Fixed Size                     9686424 bytes
+Variable Size                603979776 bytes
+Database Buffers             989855744 bytes
+Redo Buffers                   7090176 bytes
+
+Starting restore at 16-DEC-26
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=276 device type=DISK
+
+channel ORA_DISK_1: restoring control file
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:01
+output file name=/opt/oracle/oradata/XE/control01.ctl
+output file name=/opt/oracle/oradata/XE/control02.ctl
+Finished restore at 16-DEC-26
+
+released channel: ORA_DISK_1
+Statement processed
+
+Starting restore at 16-DEC-26
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=4 device type=DISK
+
+skipping datafile 5; already restored to file /opt/oracle/oradata/XE/pdbseed/system01.dbf
+skipping datafile 6; already restored to file /opt/oracle/oradata/XE/pdbseed/sysaux01.dbf
+skipping datafile 17; already restored to file /opt/oracle/oradata/XE/pdbseed/undotbs01.dbf
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00001 to /opt/oracle/oradata/XE/system01.dbf
+channel ORA_DISK_1: restoring datafile 00003 to /opt/oracle/oradata/XE/sysaux01.dbf
+channel ORA_DISK_1: restoring datafile 00007 to /opt/oracle/oradata/XE/users01.dbf
+channel ORA_DISK_1: restoring datafile 00015 to /opt/oracle/oradata/XE/undotbs01.dbf
+channel ORA_DISK_1: reading from backup piece /backups/rman_froid/db_015a5glb_1_1_1
+channel ORA_DISK_1: piece handle=/backups/rman_froid/db_015a5glb_1_1_1 tag=TAG20261216T195731
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:25
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00020 to /opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf
+channel ORA_DISK_1: restoring datafile 00021 to /opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf
+channel ORA_DISK_1: restoring datafile 00022 to /opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf
+channel ORA_DISK_1: restoring datafile 00026 to /opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf
+channel ORA_DISK_1: reading from backup piece /backups/rman_froid/db_025a5gm4_2_1_1
+channel ORA_DISK_1: piece handle=/backups/rman_froid/db_025a5gm4_2_1_1 tag=TAG20261216T195731
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:15
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00023 to /opt/oracle/oradata/XE/SERVICE_PDB/system01.dbf
+channel ORA_DISK_1: restoring datafile 00024 to /opt/oracle/oradata/XE/SERVICE_PDB/sysaux01.dbf
+channel ORA_DISK_1: restoring datafile 00025 to /opt/oracle/oradata/XE/SERVICE_PDB/undotbs01.dbf
+channel ORA_DISK_1: restoring datafile 00027 to /opt/oracle/oradata/XE/SERVICE_PDB/ts_service01.dbf
+channel ORA_DISK_1: reading from backup piece /backups/rman_froid/db_035a5gmb_3_1_1
+channel ORA_DISK_1: piece handle=/backups/rman_froid/db_035a5gmb_3_1_1 tag=TAG20261216T195731
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:15
+Finished restore at 16-DEC-26
+
+Starting recover at 16-DEC-26
+using channel ORA_DISK_1
+
+Finished recover at 16-DEC-26
+
+Statement processed
+
+Statement processed
+
+Recovery Manager complete.
+
+################################################################
+### 11_A_apres24
+################################################################
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1000	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+no rows selected
+
+
+################################################################
+### 30_passer_archivelog
+################################################################
+Database log mode	       No Archive Mode
+Automatic archival	       Disabled
+Archive destination	       /opt/oracle/homes/OraDBHome21cXE/dbs/arch
+Oldest online log sequence     1
+Current log sequence	       1
+
+System altered.
+
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+ORACLE instance started.
+
+Total System Global Area 1610612120 bytes
+Fixed Size		    9686424 bytes
+Variable Size		  603979776 bytes
+Database Buffers	  989855744 bytes
+Redo Buffers		    7090176 bytes
+Database mounted.
+
+Database altered.
+
+Database altered.
+
+Database log mode	       Archive Mode
+Automatic archival	       Enabled
+Archive destination	       /backups/arch
+Oldest online log sequence     1
+Next log sequence to archive   1
+Current log sequence	       1
+
+System altered.
+
+total 1968
+-rw-rw---- 1 oracle oinstall 2015232 Dec 16 20:00 1_1_1252180791.dbf
+
+
+################################################################
+### 31_sauvegarde_chaud_manuelle
+################################################################
+>> 1. AGENCE_PDB en mode BACKUP (la base reste ouverte)
+
+Session altered.
+
+Database altered.
+
+     FILE# STATUS
+---------- ------------------
+	20 ACTIVE
+	21 ACTIVE
+	22 ACTIVE
+	26 ACTIVE
+
+>> 2. Copie des fichiers de AGENCE_PDB PENDANT que la base travaille
+total 80M
+-rw-rw-rw- 1 oracle oinstall 80M Dec 16 20:00 agence_pdb.tar.gz
+>> 3. Fin du mode BACKUP, puis archivage du redo courant
+
+Session altered.
+
+Database altered.
+
+Session altered.
+
+System altered.
+
+>> Sauvegarde à chaud manuelle terminée.
+
+################################################################
+### 32_sauvegarde_chaud_rman
+################################################################
+
+Recovery Manager: Release 21.0.0.0.0 - Production on Wed Dec 16 20:00:13 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: XE (DBID=3062126794)
+
+RMAN> # =============================================================================
+2> # 32_sauvegarde_chaud_rman.rman : sauvegarde À CHAUD de AGENCE_PDB avec RMAN.
+3> #
+4> # La base reste ouverte. RMAN lit les blocs lui-même et sait gérer la
+5> # cohérence : pas besoin de BEGIN BACKUP.
+6> # PLUS ARCHIVELOG : archive le redo courant et sauvegarde aussi les archives.
+7> #
+8> # Prérequis : base en ARCHIVELOG (script 30).
+9> # Lancer    : docker exec -it oracle-agence rman target / @/scripts/32_sauvegarde_chaud_rman.rman
+10> # Résultat  : pièces RMAN dans /backups/rman_chaud/ (~90 Mo).
+11> # =============================================================================
+12> HOST 'mkdir -p /backups/rman_chaud';
+13> CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_chaud/autobackup_%F';
+14> 
+15> BACKUP AS COMPRESSED BACKUPSET
+16>   PLUGGABLE DATABASE agence_pdb FORMAT '/backups/rman_chaud/agence_%U'
+17>   PLUS ARCHIVELOG FORMAT '/backups/rman_chaud/arch_%U';
+18> 
+19> LIST BACKUP OF PLUGGABLE DATABASE agence_pdb SUMMARY;
+20> 
+host command complete
+
+using target database control file instead of recovery catalog
+old RMAN configuration parameters:
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_froid/autobackup_%F';
+new RMAN configuration parameters:
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/backups/rman_chaud/autobackup_%F';
+new RMAN configuration parameters are successfully stored
+
+Starting backup at 16-DEC-26
+current log archived
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=53 device type=DISK
+channel ORA_DISK_1: starting compressed archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=1 RECID=3 STAMP=1252180800
+input archived log thread=1 sequence=2 RECID=4 STAMP=1252180813
+input archived log thread=1 sequence=3 RECID=5 STAMP=1252180816
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_chaud/arch_085a5gqg_8_1_1 tag=TAG20261216T200016 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 16-DEC-26
+
+Starting backup at 16-DEC-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting compressed full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00021 name=/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf
+input datafile file number=00020 name=/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf
+input datafile file number=00026 name=/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf
+input datafile file number=00022 name=/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_chaud/agence_095a5gqh_9_1_1 tag=TAG20261216T200017 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+Finished backup at 16-DEC-26
+
+Starting backup at 16-DEC-26
+current log archived
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting compressed archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=4 RECID=6 STAMP=1252180824
+channel ORA_DISK_1: starting piece 1 at 16-DEC-26
+channel ORA_DISK_1: finished piece 1 at 16-DEC-26
+piece handle=/backups/rman_chaud/arch_0a5a5gqo_10_1_1 tag=TAG20261216T200024 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 16-DEC-26
+
+Starting Control File and SPFILE Autobackup at 16-DEC-26
+piece handle=/backups/rman_chaud/autobackup_c-3062126794-20261216-02 comment=NONE
+Finished Control File and SPFILE Autobackup at 16-DEC-26
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+2       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T195731
+7       B  F  A DISK        16-DEC-26       1       1       YES        TAG20261216T200017
+
+Recovery Manager complete.
+
+################################################################
+### 33a
+################################################################
+>> 1. Activité après la sauvegarde
+
+Session altered.
+
+1 row created.
+
+Commit complete.
+
+Session altered.
+
+System altered.
+
+Session altered.
+
+PL/SQL procedure successfully completed.
+
+1 row created.
+
+Commit complete.
+
+>> 2. État juste avant la panne
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1002	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+ ID_CLIENT HEURE
+---------- ----------
+      1001 20:00:32
+      1002 20:00:35
+
+2 rows selected.
+
+>> 3. PANNE : suppression des fichiers de AGENCE_PDB (base ouverte)
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/temp01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf'
+>> 4. Fermeture brutale de AGENCE_PDB et tentative de réouverture
+
+Pluggable database altered.
+
+ALTER PLUGGABLE DATABASE agence_pdb OPEN
+*
+ERROR at line 1:
+ORA-01157: cannot identify/lock data file 26 - see DBWR trace file
+ORA-01110: data file 26: '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+
+NAME	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  READ WRITE
+
+     FILE# ERROR
+---------- -----------------------------------------------------------------
+	20 FILE NOT FOUND
+	21 FILE NOT FOUND
+	22 FILE NOT FOUND
+	26 FILE NOT FOUND
+
+>> AGENCE_PDB est hors service ; la racine et SERVICE_PDB restent ouvertes
+   (regarder le terminal du script 09 : il continue).
+
+################################################################
+### 34_restauration_pdb_manuelle
+################################################################
+>> 1. Restauration des fichiers de AGENCE_PDB depuis la sauvegarde à chaud
+opt/oracle/oradata/XE/AGENCE_PDB/
+opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf
+opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf
+opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf
+opt/oracle/oradata/XE/AGENCE_PDB/temp01.dbf
+opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf
+>> 2 et 3. Récupération (archives + redo en ligne) puis ouverture
+
+Session altered.
+
+Media recovery complete.
+
+Pluggable database altered.
+
+NAME	     OPEN_MODE
+------------ ----------
+AGENCE_PDB   READ WRITE
+
+
+################################################################
+### 11_C_apres34
+################################################################
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1002	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+ ID_CLIENT HEURE
+---------- ----------
+      1001 20:00:32
+      1002 20:00:35
+
+2 rows selected.
+
+
+################################################################
+### 33b
+################################################################
+>> 1. Activité après la sauvegarde
+
+Session altered.
+
+1 row created.
+
+Commit complete.
+
+Session altered.
+
+System altered.
+
+Session altered.
+
+PL/SQL procedure successfully completed.
+
+1 row created.
+
+Commit complete.
+
+>> 2. État juste avant la panne
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1004	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+ ID_CLIENT HEURE
+---------- ----------
+      1001 20:00:32
+      1002 20:00:35
+      1021 20:00:40
+      1022 20:00:44
+
+4 rows selected.
+
+>> 3. PANNE : suppression des fichiers de AGENCE_PDB (base ouverte)
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/temp01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+removed '/opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf'
+>> 4. Fermeture brutale de AGENCE_PDB et tentative de réouverture
+
+Pluggable database altered.
+
+ALTER PLUGGABLE DATABASE agence_pdb OPEN
+*
+ERROR at line 1:
+ORA-01157: cannot identify/lock data file 26 - see DBWR trace file
+ORA-01110: data file 26: '/opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf'
+
+NAME	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   MOUNTED
+SERVICE_PDB  READ WRITE
+
+     FILE# ERROR
+---------- -----------------------------------------------------------------
+	20 FILE NOT FOUND
+	21 FILE NOT FOUND
+	22 FILE NOT FOUND
+	26 FILE NOT FOUND
+
+>> AGENCE_PDB est hors service ; la racine et SERVICE_PDB restent ouvertes
+   (regarder le terminal du script 09 : il continue).
+
+################################################################
+### 35_restauration_pdb_rman
+################################################################
+
+Recovery Manager: Release 21.0.0.0.0 - Production on Wed Dec 16 20:00:44 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: XE (DBID=3062126794)
+
+RMAN> # =============================================================================
+2> # 35_restauration_pdb_rman.rman : restauration COMPLÈTE de la seule AGENCE_PDB
+3> # avec RMAN. La racine et SERVICE_PDB restent ouvertes tout du long.
+4> #
+5> # RESTORE : RMAN choisit lui-même la sauvegarde la plus récente de la PDB
+6> #           (script 32) et réécrit ses fichiers.
+7> # RECOVER : RMAN applique les archives nécessaires (sur disque ou dans ses
+8> #           sauvegardes) puis le redo en ligne, jusqu'au dernier COMMIT.
+9> # La PDB doit être fermée (MOUNTED) : c'est le cas après la panne (script 33).
+10> #
+11> # Prérequis : 32_sauvegarde_chaud_rman.rman, puis la panne (33).
+12> # Lancer    : docker exec -it oracle-agence rman target / @/scripts/35_restauration_pdb_rman.rman
+13> # Après     : scripts 11 et 10, comme pour la restauration manuelle.
+14> # =============================================================================
+15> RESTORE PLUGGABLE DATABASE agence_pdb;
+16> RECOVER PLUGGABLE DATABASE agence_pdb;
+17> ALTER PLUGGABLE DATABASE agence_pdb OPEN;
+18> 
+Starting restore at 16-DEC-26
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=53 device type=DISK
+
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00020 to /opt/oracle/oradata/XE/AGENCE_PDB/system01.dbf
+channel ORA_DISK_1: restoring datafile 00021 to /opt/oracle/oradata/XE/AGENCE_PDB/sysaux01.dbf
+channel ORA_DISK_1: restoring datafile 00022 to /opt/oracle/oradata/XE/AGENCE_PDB/undotbs01.dbf
+channel ORA_DISK_1: restoring datafile 00026 to /opt/oracle/oradata/XE/AGENCE_PDB/ts_agence01.dbf
+channel ORA_DISK_1: reading from backup piece /backups/rman_chaud/agence_095a5gqh_9_1_1
+channel ORA_DISK_1: piece handle=/backups/rman_chaud/agence_095a5gqh_9_1_1 tag=TAG20261216T200017
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:15
+Finished restore at 16-DEC-26
+
+Starting recover at 16-DEC-26
+using channel ORA_DISK_1
+
+starting media recovery
+
+archived log for thread 1 with sequence 4 is already on disk as file /backups/arch/1_4_1252180791.dbf
+archived log for thread 1 with sequence 5 is already on disk as file /backups/arch/1_5_1252180791.dbf
+archived log for thread 1 with sequence 6 is already on disk as file /backups/arch/1_6_1252180791.dbf
+archived log file name=/backups/arch/1_4_1252180791.dbf thread=1 sequence=4
+archived log file name=/backups/arch/1_5_1252180791.dbf thread=1 sequence=5
+media recovery complete, elapsed time: 00:00:00
+Finished recover at 16-DEC-26
+
+Statement processed
+
+Recovery Manager complete.
+
+################################################################
+### 11_C_apres35
+################################################################
+=== 1. État des PDB ===
+
+PDB	     OPEN_MODE
+------------ ----------
+PDB$SEED     READ ONLY
+AGENCE_PDB   READ WRITE
+SERVICE_PDB  READ WRITE
+
+3 rows selected.
+
+=== 2. Fichiers à récupérer (V$RECOVER_FILE) ===
+
+no rows selected
+
+Session altered.
+
+=== 3. Contenu de AGENCE_APP ===
+
+   CLIENTS    VOYAGES RESERVATIONS LIGNES_AUDIT
+---------- ---------- ------------ ------------
+      1004	  200	      2000	      0
+
+1 row selected.
+
+=== 4. Marqueurs (clients insérés après la sauvegarde) ===
+
+ ID_CLIENT HEURE
+---------- ----------
+      1001 20:00:32
+      1002 20:00:35
+      1021 20:00:40
+      1022 20:00:44
+
+4 rows selected.
+
+
+################################################################
+### 10_continuite
+################################################################
+
+OPERATIONS DEBUT     FIN       ECART_MAX_S VERDICT
+---------- --------- --------- ----------- -----------------------------------
+	36 20:00:27  20:01:04		 2 OK : aucune interruption
+
+### 09_charge_continue.sh (extrait)
+Charge continue sur SERVICE_PDB (lancement 1797451227). Ctrl+C pour arrêter.
+20:00:27  SERVICE_PDB OK  (1 opérations)
+20:00:28  SERVICE_PDB OK  (2 opérations)
+20:00:29  SERVICE_PDB OK  (3 opérations)
+20:00:30  SERVICE_PDB OK  (4 opérations)
+...
+20:01:02  SERVICE_PDB OK  (34 opérations)
+20:01:03  SERVICE_PDB OK  (35 opérations)
+20:01:04  SERVICE_PDB OK  (36 opérations)
+
+### Durées
+Wed Dec 16 19:55:53 UTC 2026
+01_creer_pdbs exit=0 9s
+02_schema_agence exit=0 0s
+03_donnees_agence exit=0 1s
+04_securite exit=0 0s
+05_tests_securite exit=0 5s
+06_plsql exit=0 1s
+07_tests_plsql exit=0 0s
+08_service exit=0 0s
+11_A_avant exit=0 1s
+20_sauvegarde_froid_manuelle exit=0 76s
+21_sauvegarde_froid_rman exit=0 57s
+22a exit=0 3s
+23_restauration_noarchivelog_manuelle exit=0 22s
+11_A_apres23 exit=0 0s
+22b exit=0 3s
+24_restauration_noarchivelog_rman exit=0 63s
+11_A_apres24 exit=0 0s
+30_passer_archivelog exit=0 6s
+31_sauvegarde_chaud_manuelle exit=0 13s
+32_sauvegarde_chaud_rman exit=0 14s
+33a exit=0 3s
+34_restauration_pdb_manuelle exit=0 5s
+11_C_apres34 exit=0 0s
+33b exit=0 4s
+35_restauration_pdb_rman exit=0 17s
+11_C_apres35 exit=0 1s
+10_continuite exit=0 0s
+DONE
+
+### Tailles des sauvegardes
+508M	/backups/froid_manuelle
+583M	/backups/rman_froid
+80M	/backups/chaud_manuelle
+110M	/backups/rman_chaud
+7.1M	/backups/arch

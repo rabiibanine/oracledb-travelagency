@@ -1,7 +1,7 @@
 # 0013: Comptabilité workload = one connection per second + HEARTBEAT table
 
 - **Date:** 2026-12-15
-- **Status:** Accepted
+- **Status:** Superseded by 0018 (2026-12-16)
 - **Decided by:** agent
 
 ## Decision

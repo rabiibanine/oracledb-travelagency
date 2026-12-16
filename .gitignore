@@ -1,16 +1,14 @@
-# Oracle data files and backups live on the host, never in git
+# Données Oracle et sauvegardes : volumes Docker, jamais dans git
 oradata/
 backups/
 *.dbf
 *.ctl
-*.log
 *.arc
 *.bkp
-# Local env / secrets
-.env
 
 # Fichiers intermédiaires LaTeX (le PDF du rapport, lui, est versionné)
 report/*.aux
 report/*.toc
 report/*.out
+report/*.log
 report/*.synctex.gz

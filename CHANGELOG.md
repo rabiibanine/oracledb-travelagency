@@ -2,6 +2,14 @@
 
 Dated log of changes to this repo, newest first. Decisions and their reasons are in `docs/decisions/`.
 
+## 2026-12-16 (branch claude/awesome-keller-8ntria)
+- **Simplification (decision 0018):** the 45-file layered structure (`scripts/shell` wrappers + `env.sh` helpers, `scripts/sql/*` sub-folders, `scripts/rman`, `demo/`, `.env`) is replaced by **22 flat, numbered scripts** in `scripts/` that show the real Oracle commands and run inside the container (`sqlplus / as sysdba @/scripts/…`, `rman target / @/scripts/…`, `/scripts/….sh`).
+- Smaller schema: 5 tables, 3 220 generated rows (PAIEMENTS and RAPPORTS_MENSUELS removed); PL/SQL kept to what the brief asks for (function, procedures, explicit cursor, cursor FOR loop, 3 triggers, scheduler job); SERVICE_PDB reduced to one account and one table; verification by counts + `MARQUEUR` rows (`11_verifier.sql`) instead of ORA_HASH snapshots.
+- `compose.yaml`: named volumes (`oradata`, `backups`) instead of bind mounts, demo password inline; `.env.example` removed. One-time `chown` of `/backups` documented.
+- Manual PDB recovery now runs `RECOVER AUTOMATIC DATABASE` inside the PDB (no file numbers to look up).
+- Docs: one step-by-step guide per language (`docs/walkthroughs/{fr,en}/guide.md`) replaces walkthroughs 00–08; `docs/soutenance.md` (defence run sheet) replaces `demo/DEMO.md`; `docs/sortie_reference.txt` = recorded output of a full run from an empty database (all steps OK).
+- Report rewritten for the new scripts and re-measured numbers; PDF rebuilt. AGENTS.md, README.md, PLAN.md, .gitignore updated. Decisions 0006, 0009, 0012, 0013, 0014, 0017 superseded by 0018; 0010 and 0015 partly.
+
 ## 2026-12-15 (branch docs/rapport-page-titre)
 - Report title page: Université Hassan 1er and ENSA Berrechid logos (`report/img/`), Génie Informatique, full names, supervisor Pr. Imane Sahmi, academic year; page header with full names. PDF rebuilt.
 

@@ -1,0 +1,28 @@
+# =============================================================================
+# 24_restauration_noarchivelog_rman.rman : restauration NON ARCHIVÉE avec RMAN.
+#
+# Sans archives, RMAN ne peut rien rejouer : il remet la sauvegarde à froid
+# complète, fichier de contrôle compris. RECOVER ... NOREDO = "n'applique
+# aucun redo". OPEN RESETLOGS démarre une nouvelle "incarnation" de la base
+# (les numéros de redo repartent à 1).
+#
+# Prérequis : 21_sauvegarde_froid_rman.rman, puis une panne (22).
+# Lancer    : docker exec -it oracle-agence rman target / @/scripts/24_restauration_noarchivelog_rman.rman
+# Après     : sqlplus / as sysdba @/scripts/11_verifier.sql  (aucun MARQUEUR)
+# =============================================================================
+SHUTDOWN ABORT;
+STARTUP NOMOUNT;
+
+# 1. Le fichier de contrôle de la sauvegarde (il connaît les pièces RMAN)
+RESTORE CONTROLFILE FROM '/backups/rman_froid/controlfile.bkp';
+ALTER DATABASE MOUNT;
+
+# 2. Tous les fichiers de données
+RESTORE DATABASE;
+
+# 3. Aucune archive à appliquer
+RECOVER DATABASE NOREDO;
+
+# 4. Ouverture avec réinitialisation des redo logs, puis ouverture des PDB
+ALTER DATABASE OPEN RESETLOGS;
+ALTER PLUGGABLE DATABASE ALL OPEN;
